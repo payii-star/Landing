@@ -11,7 +11,7 @@ import {
     type Testimonial,
 } from "@/mocks/landingMock";
 
-// ── TYPE DEFINITIONS ───────────────────────────────────────────────
+// ── TYPE DEFINITIONS ──────────────────────────────────────────────────
 
 interface MenuItem {
     id: number;

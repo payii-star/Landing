@@ -13,102 +13,356 @@
         <h2 class="detail-title">Memuat project...</h2>
       </section>
 
+      <section v-else-if="fetchFailed" class="detail-card text-center">
+        <h2 class="detail-title">Gagal memuat data</h2>
+        <p class="detail-desc">Tidak bisa terhubung ke server. Coba lagi sebentar.</p>
+        <button type="button" class="detail-btn" @click="loadProject">Coba Lagi</button>
+      </section>
+
       <section v-else-if="notFound" class="detail-card text-center">
         <h2 class="detail-title">Project tidak ditemukan</h2>
         <p class="detail-desc">Slug project tidak valid atau data sudah dihapus.</p>
         <router-link to="/projects" class="detail-btn">Kembali ke Projects</router-link>
       </section>
 
-      <section v-else-if="errorMessage" class="detail-card text-center">
-        <h2 class="detail-title">Terjadi kesalahan</h2>
-        <p class="detail-desc">{{ errorMessage }}</p>
-        <button type="button" class="detail-btn" @click="fetchProject">Coba Lagi</button>
-      </section>
-
       <section v-else-if="project" class="detail-card">
         <div class="detail-media">
           <img
-            :src="project.image ? `/storage/${project.image}` : fallbackImage"
+            v-if="imageUrl"
+            :src="imageUrl"
             :alt="project.title"
             class="detail-image"
             @error="onImageError"
           />
+
+          <div
+            v-else
+            class="detail-image detail-image-placeholder"
+          >
+            {{ project.title }}
+          </div>
         </div>
 
         <div class="detail-body">
           <p class="detail-tag">Project Detail</p>
           <h1 class="detail-title">{{ project.title }}</h1>
+
+          <p v-if="project.client_name" class="detail-client">
+            <i class="fa-solid fa-building me-2"></i>
+            {{ project.client_name }}
+          </p>
+
           <p class="detail-desc">{{ project.description || "Belum ada deskripsi project." }}</p>
 
           <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
-            <span class="badge" :class="project.is_featured ? 'badge-light-success' : 'badge-light-secondary'">
-              {{ project.is_featured ? "Featured" : "Regular" }}
+            <span class="badge badge-light-info">
+              {{ platformLabel }}
             </span>
-            <span class="text-muted">Urutan: {{ project.urutan }}</span>
+
+            <span class="badge" :class="isFeatured ? 'badge-light-success' : 'badge-light-secondary'">
+              {{ isFeatured ? "Featured" : "Regular" }}
+            </span>
+
+            <span class="text-muted">Urutan: {{ orderValue }}</span>
           </div>
 
           <a
-            v-if="project.link_project"
-            :href="project.link_project"
+            v-if="projectUrl"
+            :href="projectUrl"
             target="_blank"
             rel="noopener noreferrer"
             class="detail-btn mt-4"
           >
             Kunjungi Website
+            <i class="fa-solid fa-arrow-up-right-from-square ms-2"></i>
           </a>
+
+          <!-- ═══════════════════════════════════════════════════════
+               GALERI FOTO (maks 6, opsional)
+          ═══════════════════════════════════════════════════════ -->
+          <div v-if="galleryImages.length" class="detail-gallery mt-5">
+            <p class="detail-gallery-label">Galeri</p>
+
+            <div class="detail-gallery-grid">
+              <button
+                v-for="(img, index) in galleryImages"
+                :key="'gallery-' + index"
+                type="button"
+                class="detail-gallery-item"
+                @click="openLightbox(index)"
+              >
+                <img :src="img" :alt="`${project.title} - foto ${index + 1}`" @error="onGalleryImageError($event, index)" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
     </main>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         LIGHTBOX GALERI
+    ═══════════════════════════════════════════════════════════ -->
+    <div
+      v-if="lightboxIndex !== null"
+      class="lightbox-overlay"
+      @click.self="closeLightbox"
+    >
+      <button type="button" class="lightbox-close" @click="closeLightbox">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <button
+        v-if="galleryImages.length > 1"
+        type="button"
+        class="lightbox-nav lightbox-prev"
+        @click="prevImage"
+      >
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+
+      <img
+        v-if="lightboxIndex !== null"
+        :src="galleryImages[lightboxIndex]"
+        :alt="`${project?.title} - foto ${lightboxIndex + 1}`"
+        class="lightbox-image"
+      />
+
+      <button
+        v-if="galleryImages.length > 1"
+        type="button"
+        class="lightbox-nav lightbox-next"
+        @click="nextImage"
+      >
+        <i class="fa-solid fa-chevron-right"></i>
+      </button>
+
+      <div v-if="galleryImages.length > 1" class="lightbox-counter">
+        {{ lightboxIndex + 1 }} / {{ galleryImages.length }}
+      </div>
+    </div>
 
     <LandingFooter />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
-import axios from "axios";
+import { useLandingStore } from "@/stores/landing";
 import LandingNavbar from "@/components/LandingNavbar.vue";
 import LandingFooter from "@/components/LandingFooter.vue";
 import ParticleBackground from "@/components/ParticleBackground.vue";
 
 const route = useRoute();
+const landingStore = useLandingStore();
 
 const loading = ref(true);
 const notFound = ref(false);
-const errorMessage = ref("");
-const project = ref(null);
+const fetchFailed = ref(false);
+
 const fallbackImage = "https://placehold.co/1000x560?text=No+Image";
+
+/*
+|--------------------------------------------------------------------------
+| PROJECT
+|--------------------------------------------------------------------------
+| Data project TIDAK di-fetch lewat endpoint terpisah (endpoint lama
+| /api/front/projects/:slug tidak pernah ada di backend, makanya selalu
+| "Project tidak ditemukan"). Sekarang kita ambil dari data yang sudah
+| tersedia di landingStore.projects (hasil fetchProjects()), sama seperti
+| yang dipakai di halaman /projects.
+|--------------------------------------------------------------------------
+*/
+const project = computed(() =>
+  landingStore.projects.find(
+    (item) => item.slug === route.params.slug
+  ) || null
+);
+
+/*
+|--------------------------------------------------------------------------
+| IMAGE
+|--------------------------------------------------------------------------
+| Sama seperti logic di ProjectsPage.vue: backend mengirim path relatif
+| ("landing/projects/xxxx.jpg") lewat disk "public", jadi perlu dibentuk
+| jadi URL lengkap ke storage E-pkl.
+|--------------------------------------------------------------------------
+*/
+const BACKEND_ORIGIN = "http://192.168.112.210:8000";
+
+const imageUrl = computed(() => {
+  if (!project.value) return "";
+
+  const thumbnail = Array.isArray(project.value.thumbnail)
+    ? project.value.thumbnail[0]
+    : project.value.thumbnail || project.value.image;
+
+  if (!thumbnail) return "";
+
+  const image = String(thumbnail).trim();
+
+  if (!image) return "";
+
+  if (
+    image.startsWith("http://") ||
+    image.startsWith("https://") ||
+    image.startsWith("//")
+  ) {
+    return image;
+  }
+
+  let path = image.replace(/^\/+/, "");
+  path = path.replace(/^storage\//, "");
+
+  return `${BACKEND_ORIGIN}/storage/${path}`;
+});
 
 function onImageError(event) {
   event.target.src = fallbackImage;
 }
 
-async function fetchProject() {
-  loading.value = true;
-  notFound.value = false;
-  errorMessage.value = "";
+/*
+|--------------------------------------------------------------------------
+| FIELD ALIAS
+|--------------------------------------------------------------------------
+| API kadang mengirim nama field berbeda (url/link_project,
+| is_featured/featured, urutan/order) tergantung endpoint. Ditangani
+| di sini biar konsisten dengan yang dipakai di ProjectsPage.vue.
+|--------------------------------------------------------------------------
+*/
+const projectUrl = computed(
+  () => project.value?.url || project.value?.link_project || ""
+);
 
-  try {
-    const response = await axios.get(`/api/front/projects/${route.params.slug}`);
-    project.value = response.data?.data ?? null;
-  } catch (error) {
-    if (error?.response?.status === 404) {
-      notFound.value = true;
-    } else {
-      errorMessage.value = error?.response?.data?.message ?? "Gagal memuat detail project";
-    }
-  } finally {
-    loading.value = false;
+const isFeatured = computed(() =>
+  Boolean(project.value?.is_featured ?? project.value?.featured)
+);
+
+const orderValue = computed(
+  () => project.value?.urutan ?? project.value?.order ?? "-"
+);
+
+const platformLabel = computed(() => {
+  const category = project.value?.category;
+
+  if (category === "mobile") return "Mobile App";
+  if (category === "web") return "Web App";
+
+  return "Web App";
+});
+
+/*
+|--------------------------------------------------------------------------
+| GALERI FOTO
+|--------------------------------------------------------------------------
+| Backend (E-pkl) mengirim field "gallery" berupa array path gambar
+| (maks 6 foto, divalidasi di sisi admin/backend). Path relatif diresolve
+| ke storage E-pkl sama seperti thumbnail utama. Kalau field belum ada
+| di API (belum dikerjakan backend), galeri otomatis tidak tampil.
+|--------------------------------------------------------------------------
+*/
+const MAX_GALLERY_IMAGES = 6;
+
+function resolveImagePath(rawPath) {
+  if (!rawPath) return "";
+
+  const image = String(rawPath).trim();
+
+  if (!image) return "";
+
+  if (
+    image.startsWith("http://") ||
+    image.startsWith("https://") ||
+    image.startsWith("//")
+  ) {
+    return image;
   }
+
+  let path = image.replace(/^\/+/, "");
+  path = path.replace(/^storage\//, "");
+
+  return `${BACKEND_ORIGIN}/storage/${path}`;
 }
 
-onMounted(fetchProject);
+const galleryImages = computed(() => {
+  const raw = project.value?.gallery;
+
+  if (!Array.isArray(raw)) return [];
+
+  return raw
+    .slice(0, MAX_GALLERY_IMAGES)
+    .map((item) => {
+      // item bisa berupa string path langsung, atau object { path/url/image }
+      const path =
+        typeof item === "string"
+          ? item
+          : item?.path || item?.url || item?.image || "";
+
+      return resolveImagePath(path);
+    })
+    .filter(Boolean);
+});
+
+function onGalleryImageError(event) {
+  event.target.closest(".detail-gallery-item")?.remove();
+}
+
+// ── LIGHTBOX ───────────────────────────────────────────────────────
+
+const lightboxIndex = ref(null);
+
+function openLightbox(index) {
+  lightboxIndex.value = index;
+}
+
+function closeLightbox() {
+  lightboxIndex.value = null;
+}
+
+function nextImage() {
+  if (lightboxIndex.value === null) return;
+  lightboxIndex.value = (lightboxIndex.value + 1) % galleryImages.value.length;
+}
+
+function prevImage() {
+  if (lightboxIndex.value === null) return;
+  lightboxIndex.value =
+    (lightboxIndex.value - 1 + galleryImages.value.length) % galleryImages.value.length;
+}
+
+/*
+|--------------------------------------------------------------------------
+| LOAD
+|--------------------------------------------------------------------------
+*/
+async function loadProject() {
+  loading.value = true;
+  notFound.value = false;
+  fetchFailed.value = false;
+
+  // Kalau data belum ada di store (misal user buka link detail
+  // langsung tanpa lewat halaman /projects dulu), fetch dulu.
+  if (landingStore.projects.length === 0) {
+    await landingStore.fetchProjects();
+  }
+
+  if (landingStore.projects.length === 0) {
+    // fetchProjects() sudah pernah dicoba tapi tetap kosong
+    // -> kemungkinan besar server/API sedang bermasalah.
+    fetchFailed.value = true;
+  } else if (!project.value) {
+    notFound.value = true;
+  }
+
+  loading.value = false;
+}
+
+onMounted(loadProject);
 
 watch(
   () => route.params.slug,
   () => {
-    fetchProject();
+    loadProject();
   }
 );
 </script>
@@ -194,6 +448,17 @@ watch(
   display: block;
 }
 
+.detail-image-placeholder {
+  height: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #1d4ed8, #0f172a);
+}
+
 .detail-body {
   padding: 34px;
 }
@@ -220,6 +485,13 @@ watch(
   margin-bottom: 0;
 }
 
+.detail-client {
+  color: #93c5fd;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
 .detail-btn {
   display: inline-flex;
   align-items: center;
@@ -241,6 +513,161 @@ watch(
 
   .detail-body {
     padding: 22px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GALERI FOTO
+══════════════════════════════════════════════════════════════ */
+
+.detail-gallery-label {
+  color: #60a5fa;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  margin-bottom: 14px;
+}
+
+.detail-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.detail-gallery-item {
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  aspect-ratio: 4 / 3;
+  transition: transform 0.25s ease, border-color 0.25s ease;
+}
+
+.detail-gallery-item:hover {
+  transform: translateY(-3px);
+  border-color: rgba(56, 189, 248, 0.4);
+}
+
+.detail-gallery-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .detail-gallery-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LIGHTBOX
+══════════════════════════════════════════════════════════════ */
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(5, 8, 16, 0.92);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+
+.lightbox-image {
+  max-width: 90vw;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.lightbox-prev {
+  left: 24px;
+}
+
+.lightbox-next {
+  right: 24px;
+}
+
+.lightbox-counter {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+  .lightbox-overlay {
+    padding: 16px;
+  }
+
+  .lightbox-nav {
+    width: 40px;
+    height: 40px;
+  }
+
+  .lightbox-prev {
+    left: 8px;
+  }
+
+  .lightbox-next {
+    right: 8px;
   }
 }
 </style>

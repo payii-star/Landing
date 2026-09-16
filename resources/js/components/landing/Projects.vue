@@ -33,16 +33,17 @@
           <div
             v-for="n in 6"
             :key="'sg-' + n"
-            class="project-card"
+            class="yt-skeleton-item"
           >
-            <div class="skeleton skeleton-card-img"></div>
+            <div class="yt-skeleton-thumb"></div>
 
-            <div class="project-content">
-              <div class="skeleton skeleton-desc"></div>
-              <div
-                class="skeleton skeleton-desc mt-2"
-                style="width:60%"
-              ></div>
+            <div class="yt-skeleton-meta">
+              <div class="yt-skeleton-avatar"></div>
+
+              <div class="yt-skeleton-lines">
+                <div class="yt-skeleton-line yt-skeleton-line-1"></div>
+                <div class="yt-skeleton-line yt-skeleton-line-2"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -130,34 +131,23 @@
               </h2>
 
               <p
-                v-if="project.description"
+                v-if="project.client_name"
                 class="featured-desc"
               >
-                {{ project.description }}
+                {{ project.client_name }}
               </p>
 
               <p
                 v-else
                 class="featured-desc text-muted"
               >
-                Belum ada deskripsi project.
+                Belum ada keterangan client.
               </p>
 
-              <!-- LINK EXTERNAL -->
-              <a
-                v-if="project.url"
-                :href="project.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="featured-btn"
-              >
-                Lihat Project
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              </a>
-
-              <!-- DETAIL INTERNAL -->
+              <!-- SEMUA PROJECT SEKARANG KE HALAMAN DETAIL -->
+              <!-- (URL eksternal ditampilkan sebagai tombol di halaman detail, bukan link langsung dari kartu) -->
               <router-link
-                v-else-if="project.slug"
+                v-if="project.slug"
                 :to="`/projects/${project.slug}`"
                 class="featured-btn"
               >
@@ -197,7 +187,7 @@
         </div>
 
         <!-- ═════════════════════════════════════════════════════════
-             SEMUA PROJECT (infinite scroll, muncul bertahap per 6)
+             SEMUA PROJECT (infinite scroll, muncul bertahap per 3)
 
              Featured TIDAK dibuang.
              Semua project dari API ditampilkan, hanya jumlah
@@ -280,34 +270,23 @@
             <div class="project-content">
 
               <p
-                v-if="project.description"
+                v-if="project.client_name"
                 class="project-desc"
               >
-                {{ project.description }}
+                {{ project.client_name }}
               </p>
 
               <p
                 v-else
                 class="project-desc text-muted"
               >
-                Belum ada deskripsi project.
+                Belum ada keterangan client.
               </p>
 
-              <!-- LINK EXTERNAL -->
-              <a
-                v-if="project.url"
-                :href="project.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="project-btn"
-              >
-                Lihat Project
-                <i class="fa-solid fa-arrow-up-right-from-square"></i>
-              </a>
-
-              <!-- DETAIL INTERNAL -->
+              <!-- SEMUA PROJECT SEKARANG KE HALAMAN DETAIL -->
+              <!-- (URL eksternal ditampilkan sebagai tombol di halaman detail, bukan link langsung dari kartu) -->
               <router-link
-                v-else-if="project.slug"
+                v-if="project.slug"
                 :to="`/projects/${project.slug}`"
                 class="project-btn"
               >
@@ -315,7 +294,7 @@
                 <i class="fa-solid fa-arrow-right"></i>
               </router-link>
 
-              <!-- TIDAK PUNYA LINK -->
+              <!-- TIDAK PUNYA SLUG (data belum lengkap) -->
               <span
                 v-else
                 class="project-btn disabled"
@@ -328,25 +307,31 @@
         </TransitionGroup>
 
         <!-- ═════════════════════════════════════════════════════════
-             LOADING SAAT MEMUAT PROYEK BERIKUTNYA
-             (spinner muter + teks, batch berikutnya baru muncul
-             setelah loading ini selesai — tidak ada preview
-             skeleton card di bawahnya)
+             SKELETON SAAT MEMUAT 3 PROYEK BERIKUTNYA
+             (persis seperti YouTube: card kosong muncul dulu
+             sebelum konten asli render)
         ═════════════════════════════════════════════════════════ -->
         <div
           v-if="loadingMore"
-          class="load-more-spinner-wrap"
+          class="project-grid load-more-skeleton"
         >
-          <span class="load-more-spinner"></span>
-          <span class="load-more-spinner-text">Memuat proyek lainnya...</span>
-        </div>
+          <div
+            v-for="n in LOAD_STEP"
+            :key="'lm-skeleton-' + n"
+            class="yt-skeleton-item"
+          >
+            <div class="yt-skeleton-thumb"></div>
 
-        <!-- SENTINEL: elemen tak kasat mata untuk mendeteksi scroll -->
-        <div
-          v-if="hasMore"
-          ref="loadMoreTrigger"
-          class="load-more-sentinel"
-        ></div>
+            <div class="yt-skeleton-meta">
+              <div class="yt-skeleton-avatar"></div>
+
+              <div class="yt-skeleton-lines">
+                <div class="yt-skeleton-line yt-skeleton-line-1"></div>
+                <div class="yt-skeleton-line yt-skeleton-line-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <!-- SEMUA PROYEK SUDAH TAMPIL -->
         <div
@@ -476,19 +461,18 @@ const filteredProjects = computed(() => {
 
 /*
 |--------------------------------------------------------------------------
-| INFINITE SCROLL (ala YouTube, per 6)
+| INFINITE SCROLL (ala YouTube, per 3)
 |--------------------------------------------------------------------------
 | - Awal render: tampilkan INITIAL_VISIBLE (6) project.
-| - Saat sentinel discroll ke layar: otomatis tambah LOAD_STEP (6),
+| - Saat sentinel discroll ke layar: otomatis tambah LOAD_STEP (3),
 |   dengan skeleton card muncul sebentar selagi "memuat".
 | - Filter Semua/Web/Mobile diganti -> reset ke tampilan awal.
 */
 const INITIAL_VISIBLE = 6
-const LOAD_STEP = 6
+const LOAD_STEP = 3
 
 const visibleCount = ref(INITIAL_VISIBLE)
 const loadingMore = ref(false)
-const loadMoreTrigger = ref(null)
 
 const displayedProjects = computed(() =>
   filteredProjects.value.slice(0, visibleCount.value)
@@ -508,52 +492,59 @@ function loadMore() {
   setTimeout(() => {
     visibleCount.value += LOAD_STEP
     loadingMore.value = false
-  }, 1000)
+
+    // Kalau setelah nambah data area bawah masih dekat viewport
+    // (misal layar besar/ultrawide), langsung lanjut load lagi
+    // tanpa nunggu user scroll manual -> efek "terus turun".
+    nextTick(() => {
+      checkScrollAndLoadMore()
+    })
+  }, 700)
 }
 
 // reset ke tampilan awal setiap kali filter diganti
 watch(activeFilter, () => {
   visibleCount.value = INITIAL_VISIBLE
+
+  nextTick(() => {
+    checkScrollAndLoadMore()
+  })
 })
 
 /*
 |--------------------------------------------------------------------------
-| OBSERVER UNTUK SENTINEL (auto-load saat discroll)
+| DETEKSI SCROLL (auto-load saat mendekati dasar halaman)
 |--------------------------------------------------------------------------
+| Menggunakan window scroll listener langsung (bukan sentinel
+| IntersectionObserver) supaya loading benar-benar terpicu tiap kali
+| posisi scroll mendekati dasar halaman, tanpa perlu scroll naik
+| sedikit dulu baru bisa memicu load berikutnya.
 */
-let infiniteObserver = null
+const SCROLL_THRESHOLD = 600 // px dari dasar halaman
 
-if (typeof IntersectionObserver !== 'undefined') {
-  infiniteObserver = new IntersectionObserver(
-    entries => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          loadMore()
-        }
-      })
-    },
-    {
-      root: null,
-      // mulai load sedikit sebelum sentinel benar-benar terlihat
-      rootMargin: '250px',
-      threshold: 0
-    }
-  )
+function checkScrollAndLoadMore() {
+  if (loadingMore.value || !hasMore.value) return
+
+  const scrollBottom = window.scrollY + window.innerHeight
+  const pageHeight = document.documentElement.scrollHeight
+
+  if (pageHeight - scrollBottom <= SCROLL_THRESHOLD) {
+    loadMore()
+  }
 }
 
-// sentinel dipasang/dilepas dari DOM lewat v-if="hasMore",
-// jadi kita amati perubahan ref-nya dan (re)observe otomatis.
-watch(loadMoreTrigger, (el, oldEl) => {
-  if (!infiniteObserver) return
+let scrollTicking = false
 
-  if (oldEl) {
-    infiniteObserver.unobserve(oldEl)
-  }
+function onWindowScroll() {
+  if (scrollTicking) return
 
-  if (el) {
-    infiniteObserver.observe(el)
-  }
-})
+  scrollTicking = true
+
+  window.requestAnimationFrame(() => {
+    checkScrollAndLoadMore()
+    scrollTicking = false
+  })
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -784,6 +775,12 @@ onMounted(async () => {
   await nextTick()
 
   setupReveal()
+
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
+
+  // cek langsung saat mount: kalau layar besar dan 6 item awal
+  // belum memenuhi viewport, otomatis lanjut load tanpa nunggu scroll.
+  checkScrollAndLoadMore()
 })
 
 /*
@@ -797,10 +794,7 @@ onBeforeUnmount(() => {
     revealObserver = null
   }
 
-  if (infiniteObserver) {
-    infiniteObserver.disconnect()
-    infiniteObserver = null
-  }
+  window.removeEventListener('scroll', onWindowScroll)
 })
 </script>
 
@@ -1452,47 +1446,78 @@ onBeforeUnmount(() => {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   INFINITE SCROLL / LOAD MORE (ala YouTube)
+   SKELETON ALA YOUTUBE (flat, tanpa card, animasi pulse)
 ══════════════════════════════════════════════════════════════ */
 
-.load-more-spinner-wrap {
+.yt-skeleton-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-
-  padding: 48px 0 8px;
 }
 
-.load-more-spinner {
-  width: 34px;
-  height: 34px;
+.yt-skeleton-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.22);
+  animation: yt-pulse 1.3s ease-in-out infinite;
+}
 
+.yt-skeleton-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.yt-skeleton-avatar {
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
-
-  border: 3px solid rgba(99,102,241,0.18);
-  border-top-color: #38bdf8;
-
-  animation: load-more-spin 0.8s linear infinite;
+  flex-shrink: 0;
+  background: rgba(148, 163, 184, 0.22);
+  animation: yt-pulse 1.3s ease-in-out infinite;
 }
 
-@keyframes load-more-spin {
-  to {
-    transform: rotate(360deg);
+.yt-skeleton-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.yt-skeleton-line {
+  height: 10px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.22);
+  animation: yt-pulse 1.3s ease-in-out infinite;
+}
+
+.yt-skeleton-line-1 {
+  width: 90%;
+}
+
+.yt-skeleton-line-2 {
+  width: 55%;
+}
+
+@keyframes yt-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
   }
 }
 
-.load-more-spinner-text {
-  color: #94a3b8;
-  font-size: 0.85rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
+/* ═══════════════════════════════════════════════════════════════
+   LOAD MORE
+══════════════════════════════════════════════════════════════ */
 
-.load-more-sentinel {
-  width: 100%;
-  height: 1px;
+.load-more-skeleton {
+  margin-top: 1.5rem;
 }
 
 .load-more-done {
