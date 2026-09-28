@@ -26,6 +26,7 @@ const project = ref<Project>({
 
 const fileTypes = ref(["image/jpeg", "image/png", "image/jpg"]);
 const thumbnail = ref<any>([]);
+const gallery = ref<any>([]);
 const formRef = ref();
 
 const formSchema = Yup.object().shape({
@@ -51,6 +52,9 @@ function getEdit() {
                 category: data.data.category ?? "web",
             };
             thumbnail.value = data.data.image ? ["/storage/" + data.data.image] : [];
+            gallery.value = Array.isArray(data.data.gallery)
+                ? data.data.gallery.map((path: string) => "/storage/" + path)
+                : [];
         })
         .catch((err: any) => {
             toast.error(err.response?.data?.message ?? "Gagal memuat data");
@@ -72,6 +76,16 @@ function submit() {
     if (thumbnail.value.length && thumbnail.value[0].file) {
         formData.append("thumbnail", thumbnail.value[0].file);
     }
+
+    // Galeri foto (maks 6). gallery_count dikirim supaya backend tahu
+    // widget ini memang disentuh, termasuk saat semua foto dihapus.
+    formData.append("gallery_count", String(gallery.value.length));
+    gallery.value.forEach((item: any) => {
+        if (item.file) {
+            formData.append("gallery[]", item.file);
+        }
+    });
+
     if (props.selected) {
         formData.append("_method", "PUT");
     }
@@ -217,6 +231,32 @@ watch(
                         <div class="fv-plugins-message-container">
                             <div class="fv-help-block">
                                 <ErrorMessage name="thumbnail" />
+                            </div>
+                        </div>
+                    </div>
+                    <!--end::Input group-->
+                </div>
+                <div class="col-md-6">
+                    <!--begin::Input group-->
+                    <div class="fv-row mb-7">
+                        <label class="form-label fw-bold fs-6">
+                            Galeri Foto (maks 6)
+                        </label>
+                        <!--begin::Input-->
+                        <file-upload
+                            :files="gallery"
+                            :accepted-file-types="fileTypes"
+                            allow-multiple="true"
+                            :max-files="6"
+                            v-on:updatefiles="(files) => (gallery = files)"
+                        ></file-upload>
+                        <!--end::Input-->
+                        <div class="form-text text-muted fs-7 mt-1">
+                            Opsional. Ditampilkan sebagai slider di halaman detail project.
+                        </div>
+                        <div class="fv-plugins-message-container">
+                            <div class="fv-help-block">
+                                <ErrorMessage name="gallery" />
                             </div>
                         </div>
                     </div>

@@ -97,6 +97,8 @@ class ProjectController extends Controller
             'urutan' => 'required|integer',
             'is_featured' => 'nullable|boolean',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'gallery' => 'nullable|array|max:6',
+            'gallery.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -132,6 +134,18 @@ class ProjectController extends Controller
                 ->store('landing/projects', 'public');
         }
 
+        /*
+         * Galeri foto (maks 6), disimpan sebagai array path JSON.
+         * Lokasi file: storage/app/public/landing/projects/gallery
+         */
+        if ($request->hasFile('gallery')) {
+            $data['gallery'] = collect($request->file('gallery'))
+                ->take(6)
+                ->map(fn ($file) => $file->store('landing/projects/gallery', 'public'))
+                ->values()
+                ->all();
+        }
+
         $project = Project::create($data);
 
         return response()->json([
@@ -154,6 +168,9 @@ class ProjectController extends Controller
             'urutan' => 'required|integer',
             'is_featured' => 'nullable|boolean',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'gallery_count' => 'nullable|integer|min:0|max:6',
+            'gallery' => 'nullable|array|max:6',
+            'gallery.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -187,6 +204,41 @@ class ProjectController extends Controller
                 ->store('landing/projects', 'public');
         }
 
+        /*
+         * Galeri foto (maks 6).
+         *
+         * Widget di admin (FilePond, allow-multiple) selalu mengirim ULANG
+         * seluruh isi galeri saat ini sebagai file (persis seperti pola
+         * thumbnail di atas -- FilePond meng-convert item yang sudah ada
+         * jadi Blob juga). Jadi setiap kali field "gallery" file dikirim,
+         * itu adalah representasi lengkap galeri saat ini -> foto lama
+         * diganti seluruhnya dengan set yang dikirim.
+         *
+         * "gallery_count" dipakai untuk membedakan dua kasus yang sama-sama
+         * tidak mengirim file gallery:
+         * - field ini TIDAK ADA sama sekali  -> galeri tidak disentuh user,
+         *   biarkan data lama tetap ada.
+         * - field ini ADA dan bernilai 0     -> user menghapus semua foto
+         *   galeri, kosongkan.
+         */
+        if ($request->hasFile('gallery')) {
+            foreach ($project->gallery ?? [] as $oldPath) {
+                Storage::disk('public')->delete($oldPath);
+            }
+
+            $data['gallery'] = collect($request->file('gallery'))
+                ->take(6)
+                ->map(fn ($file) => $file->store('landing/projects/gallery', 'public'))
+                ->values()
+                ->all();
+        } elseif ($request->has('gallery_count') && (int) $request->input('gallery_count') === 0) {
+            foreach ($project->gallery ?? [] as $oldPath) {
+                Storage::disk('public')->delete($oldPath);
+            }
+
+            $data['gallery'] = [];
+        }
+
         $project->update($data);
 
         return response()->json([
@@ -203,6 +255,10 @@ class ProjectController extends Controller
     {
         if ($project->thumbnail) {
             Storage::disk('public')->delete($project->thumbnail);
+        }
+
+        foreach ($project->gallery ?? [] as $galleryPath) {
+            Storage::disk('public')->delete($galleryPath);
         }
 
         $project->delete();

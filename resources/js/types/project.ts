@@ -5,6 +5,7 @@ export interface Project {
     title: string;
     description?: string;
     image?: string;
+    gallery?: string[];
     link_project?: string;
     thumbnail?: string;
     url?: string;
