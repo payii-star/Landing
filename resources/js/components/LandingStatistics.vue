@@ -1,5 +1,5 @@
 <template>
-  <section class="stats-section">
+  <section ref="rootEl" class="stats-section">
     <div class="container-xxl">
 
       <!-- Header -->
@@ -27,6 +27,8 @@
           v-for="(stat, index) in landingStore.statistics"
           :key="stat.id"
           class="stat-card"
+          :data-stat-key="statKey(stat)"
+          :data-stat-index="index"
           :style="{ '--delay': `${index * 100}ms`, '--i': index }"
           @click="onCardClick"
         >
@@ -45,8 +47,8 @@
             <i :class="['fa-solid', `fa-${stat.icon}`]" class="stat-icon-el"></i>
           </div>
 
-          <!-- Value -->
-          <div class="stat-value">{{ stat.statistic }}</div>
+          <!-- Value (dibaca dari data dashboard, dianimasikan saat kartu terlihat) -->
+          <div class="stat-value">{{ displayText(stat) }}</div>
 
           <!-- Label -->
           <div class="stat-label">{{ stat.label }}</div>
@@ -67,9 +69,11 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useLandingStore } from '@/stores/landing';
 
 const landingStore = useLandingStore();
+const rootEl = ref<HTMLElement | null>(null);
 
 const onCardClick = (e: MouseEvent) => {
   const card = e.currentTarget as HTMLElement;
@@ -84,6 +88,216 @@ const onCardClick = (e: MouseEvent) => {
   container?.appendChild(ripple);
   ripple.addEventListener('animationend', () => ripple.remove());
 };
+
+/*
+|--------------------------------------------------------------------------
+| COUNT-UP ANGKA STATISTIK
+|--------------------------------------------------------------------------
+| Nilai TIDAK ditulis di kode. Teks yang diisi admin lewat dashboard
+| (stat.statistic, mis. "10+", "1,5 Jt", "Rp 500") dipecah jadi
+| awalan + angka + akhiran, lalu hanya bagian angkanya yang dianimasikan.
+| Begitu animasi selesai, yang tampil adalah teks asli persis seperti
+| yang diketik admin.
+|
+| Kalau formatnya tidak bisa dipastikan (mis. "24/7", "Ribuan", "1,500"),
+| teksnya tampil apa adanya tanpa animasi.
+*/
+
+interface StatItem {
+  id: number | string;
+  statistic?: string | number;
+}
+
+interface ParsedStat {
+  prefix: string;
+  suffix: string;
+  target: number;
+  decimals: number;
+  thousands: string;  // '' | '.' | ','
+  decimalSep: string; // ',' | '.'
+}
+
+function parseStat(value: unknown): ParsedStat | null {
+  const text = String(value ?? '').trim();
+  const m = text.match(/^(\D*)(\d[\d.,]*)(.*)$/);
+  if (!m) return null;
+
+  const prefix = m[1];
+  let token = m[2];
+  let suffix = m[3];
+
+  // tanda baca di ujung angka ("10.+") dianggap bagian akhiran
+  const trailing = token.match(/[.,]+$/);
+  if (trailing) {
+    token = token.slice(0, -trailing[0].length);
+    suffix = trailing[0] + suffix;
+  }
+
+  // akhiran yang masih mengandung angka ("24/7", "2020-2024") tidak dianimasikan
+  if (/\d/.test(suffix)) return null;
+
+  let target: number;
+  let decimals = 0;
+  let thousands = '';
+  let decimalSep = ',';
+
+  if (/^\d+$/.test(token)) {
+    target = Number(token);                                   // 10
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(token)) {
+    thousands = '.';                                          // 1.500
+    target = Number(token.replace(/\./g, ''));
+  } else if (/^\d+,\d{1,2}$/.test(token)) {
+    decimalSep = ',';                                         // 1,5
+    decimals = token.split(',')[1].length;
+    target = Number(token.replace(',', '.'));
+  } else if (/^\d+\.\d{1,2}$/.test(token)) {
+    decimalSep = '.';                                         // 4.5
+    decimals = token.split('.')[1].length;
+    target = Number(token);
+  } else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(token)) {
+    thousands = '.';                                          // 1.234,56
+    decimalSep = ',';
+    decimals = token.split(',')[1].length;
+    target = Number(token.replace(/\./g, '').replace(',', '.'));
+  } else if (/^\d{1,3}(,\d{3})+\.\d+$/.test(token)) {
+    thousands = ',';                                          // 1,234.56
+    decimalSep = '.';
+    decimals = token.split('.')[1].length;
+    target = Number(token.replace(/,/g, ''));
+  } else {
+    return null;                                              // ambigu, mis. "1,500"
+  }
+
+  if (!Number.isFinite(target) || target <= 0) return null;
+
+  return { prefix, suffix, target, decimals, thousands, decimalSep };
+}
+
+function formatValue(p: ParsedStat, value: number): string {
+  const [intPart, fracPart] = value.toFixed(p.decimals).split('.');
+  const grouped = p.thousands
+    ? intPart.replace(/\B(?=(\d{3})+(?!\d))/g, p.thousands)
+    : intPart;
+
+  return p.prefix + grouped + (fracPart ? p.decimalSep + fracPart : '') + p.suffix;
+}
+
+const DURATION = 1100; // ms
+const STAGGER = 100;   // jeda antar kartu, ms
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const canAnimate =
+  typeof IntersectionObserver !== 'undefined' && !prefersReducedMotion;
+
+// teks yang sedang/ sudah tampil per kartu (key = id + teks dari dashboard)
+const shown = reactive<Record<string, string>>({});
+const started = new Set<string>();
+
+let observer: IntersectionObserver | null = null;
+let alive = true;
+
+const statKey = (stat: StatItem) => `${stat.id}|${stat.statistic}`;
+const rawText = (stat: StatItem) => String(stat.statistic ?? '').trim();
+
+function displayText(stat: StatItem): string {
+  const key = statKey(stat);
+
+  if (key in shown) return shown[key];
+  if (!canAnimate) return rawText(stat);
+
+  // sebelum kartu terlihat: tampilkan angka 0 dengan awalan/akhiran yang sama
+  const parsed = parseStat(stat.statistic);
+  return parsed ? formatValue(parsed, 0) : rawText(stat);
+}
+
+function startCount(stat: StatItem, index: number) {
+  const key = statKey(stat);
+  if (started.has(key)) return;
+  started.add(key);
+
+  const parsed = parseStat(stat.statistic);
+  if (!parsed) {
+    shown[key] = rawText(stat);
+    return;
+  }
+
+  const begin = performance.now() + index * STAGGER;
+
+  const tick = (now: number) => {
+    if (!alive) return;
+
+    if (now < begin) {
+      requestAnimationFrame(tick);
+      return;
+    }
+
+    const t = Math.min((now - begin) / DURATION, 1);
+    const eased = 1 - Math.pow(1 - t, 3);
+
+    // di akhir animasi selalu teks asli dari dashboard, bukan hasil hitungan
+    shown[key] = t >= 1 ? rawText(stat) : formatValue(parsed, parsed.target * eased);
+
+    if (t < 1) requestAnimationFrame(tick);
+  };
+
+  requestAnimationFrame(tick);
+}
+
+function observeCards() {
+  if (!observer || !rootEl.value) return;
+
+  observer.disconnect();
+
+  rootEl.value
+    .querySelectorAll<HTMLElement>('.stat-card[data-stat-key]')
+    .forEach((el) => {
+      if (!started.has(el.dataset.statKey as string)) observer!.observe(el);
+    });
+}
+
+onMounted(() => {
+  if (!canAnimate) return;
+
+  observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        const el = entry.target as HTMLElement;
+        const key = el.dataset.statKey as string;
+        const index = Number(el.dataset.statIndex ?? 0);
+
+        const stat = (landingStore.statistics as StatItem[]).find(
+          (item) => statKey(item) === key
+        );
+
+        if (stat) startCount(stat, index);
+
+        observer?.unobserve(el);
+      });
+    },
+    { threshold: 0.3 }
+  );
+
+  observeCards();
+});
+
+// kartu baru muncul setelah skeleton hilang / data berganti -> daftarkan ulang
+watch(
+  [() => landingStore.statisticsLoading, () => landingStore.statistics],
+  () => observeCards(),
+  { flush: 'post' }
+);
+
+onBeforeUnmount(() => {
+  alive = false;
+  observer?.disconnect();
+  observer = null;
+});
 </script>
 
 <style scoped>

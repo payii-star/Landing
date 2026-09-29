@@ -66,16 +66,27 @@
             <span class="text-muted">Urutan: {{ orderValue }}</span>
           </div>
 
-          <a
-            v-if="projectUrl"
-            :href="projectUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="detail-btn mt-4"
-          >
-            Kunjungi Website
-            <i class="fa-solid fa-arrow-up-right-from-square ms-2"></i>
-          </a>
+          <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+            <a
+              v-if="projectUrl"
+              :href="projectUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="detail-btn"
+            >
+              Kunjungi Website
+              <i class="fa-solid fa-arrow-up-right-from-square ms-2"></i>
+            </a>
+
+            <button
+              type="button"
+              class="detail-btn-outline"
+              @click="copyLink"
+            >
+              <i :class="['fa-solid', copied ? 'fa-check' : 'fa-link']" class="me-2"></i>
+              {{ copied ? "Link disalin" : "Salin Link" }}
+            </button>
+          </div>
 
           <!-- ═══════════════════════════════════════════════════════
                GALERI FOTO — cinematic interactive slider
@@ -148,6 +159,42 @@
                 <i class="fa-solid fa-chevron-right"></i>
               </button>
             </div>
+          </div>
+
+          <!-- ═══════════════════════════════════════════════════════
+               PROJECT SEBELUMNYA / BERIKUTNYA
+               Urutan mengikuti landingStore.projects (field "urutan"),
+               sama seperti urutan tampil di halaman /projects.
+          ═══════════════════════════════════════════════════════ -->
+          <div
+            v-if="prevProject || nextProject"
+            class="detail-pagenav mt-5"
+          >
+            <router-link
+              v-if="prevProject"
+              :to="`/projects/${prevProject.slug}`"
+              class="pagenav-link pagenav-prev"
+            >
+              <i class="fa-solid fa-arrow-left"></i>
+              <span class="pagenav-text">
+                <span class="pagenav-label">Sebelumnya</span>
+                <span class="pagenav-title">{{ prevProject.title }}</span>
+              </span>
+            </router-link>
+            <span v-else class="pagenav-spacer"></span>
+
+            <router-link
+              v-if="nextProject"
+              :to="`/projects/${nextProject.slug}`"
+              class="pagenav-link pagenav-next"
+            >
+              <span class="pagenav-text">
+                <span class="pagenav-label">Berikutnya</span>
+                <span class="pagenav-title">{{ nextProject.title }}</span>
+              </span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </router-link>
+            <span v-else class="pagenav-spacer"></span>
           </div>
         </div>
       </section>
@@ -315,6 +362,87 @@ const platformLabel = computed(() => {
 
   return "Web App";
 });
+
+/*
+|--------------------------------------------------------------------------
+| SALIN LINK
+|--------------------------------------------------------------------------
+*/
+const copied = ref(false);
+let copiedTimer = null;
+
+async function copyLink() {
+  const url = window.location.href;
+
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+    } else {
+      // fallback untuk browser/konteks yang tidak izinkan Clipboard API
+      const el = document.createElement("textarea");
+      el.value = url;
+      el.style.position = "fixed";
+      el.style.opacity = "0";
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand("copy");
+      document.body.removeChild(el);
+    }
+
+    copied.value = true;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      copied.value = false;
+    }, 2000);
+  } catch (err) {
+    console.error("Gagal menyalin link:", err);
+  }
+}
+
+/*
+|--------------------------------------------------------------------------
+| PROJECT SEBELUMNYA / BERIKUTNYA
+|--------------------------------------------------------------------------
+| Urutan mengikuti field "urutan" (sama seperti urutan drag-and-drop
+| di dashboard), persis urutan tampil di grid /projects.
+|--------------------------------------------------------------------------
+*/
+const orderedProjects = computed(() =>
+  [...landingStore.projects].sort((a, b) => {
+    const ua = a.urutan ?? a.order ?? 0;
+    const ub = b.urutan ?? b.order ?? 0;
+    return ua - ub;
+  })
+);
+
+const currentIndex = computed(() =>
+  orderedProjects.value.findIndex((item) => item.slug === route.params.slug)
+);
+
+const prevProject = computed(() => {
+  const i = currentIndex.value;
+  return i > 0 ? orderedProjects.value[i - 1] : null;
+});
+
+const nextProject = computed(() => {
+  const i = currentIndex.value;
+  return i !== -1 && i < orderedProjects.value.length - 1
+    ? orderedProjects.value[i + 1]
+    : null;
+});
+
+/*
+|--------------------------------------------------------------------------
+| JUDUL TAB
+|--------------------------------------------------------------------------
+*/
+const DEFAULT_TITLE = "Mcflyon Teknologi Indonesia";
+
+function updatePageTitle() {
+  document.title = project.value
+    ? `${project.value.title} - Mcflyon`
+    : DEFAULT_TITLE;
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -616,6 +744,8 @@ onUnmounted(() => {
   window.removeEventListener("resize", measureStage);
   window.removeEventListener("keydown", onLightboxKeydown);
   document.body.style.overflow = "";
+  clearTimeout(copiedTimer);
+  document.title = DEFAULT_TITLE;
 });
 
 // ── LIGHTBOX (fullscreen viewer) ─────────────────────────────────────
@@ -730,6 +860,7 @@ async function loadProject() {
   }
 
   loading.value = false;
+  updatePageTitle();
 }
 
 onMounted(loadProject);
@@ -880,6 +1011,26 @@ watch(
   padding: 0.75rem 1.15rem;
 }
 
+.detail-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #93c5fd;
+  font-weight: 600;
+  padding: 0.75rem 1.15rem;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.detail-btn-outline:hover {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #fff;
+}
+
 @media (max-width: 768px) {
   .detail-wrap {
     padding-top: 100px;
@@ -888,6 +1039,87 @@ watch(
 
   .detail-body {
     padding: 22px;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PROJECT SEBELUMNYA / BERIKUTNYA
+══════════════════════════════════════════════════════════════ */
+
+.detail-pagenav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 28px;
+}
+
+.pagenav-spacer {
+  display: block;
+}
+
+.pagenav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+  text-decoration: none;
+  color: #cbd5e1;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+  min-width: 0;
+}
+
+.pagenav-link:hover {
+  border-color: rgba(96, 165, 250, 0.4);
+  background: rgba(59, 130, 246, 0.08);
+  transform: translateY(-2px);
+}
+
+.pagenav-link i {
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+
+.pagenav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.pagenav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pagenav-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.pagenav-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e8eeff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .detail-pagenav {
+    grid-template-columns: 1fr;
+  }
+
+  .pagenav-next {
+    justify-content: flex-start;
+    text-align: left;
+    flex-direction: row-reverse;
   }
 }
 

@@ -1,5 +1,5 @@
 <template>
-  <footer class="footer">
+  <footer ref="footerEl" class="footer">
 
     <!-- Top border glow -->
     <div class="footer-top-line"></div>
@@ -108,10 +108,33 @@
       </div>
 
     </div>
+
+    <!--
+      Tombol kembali ke atas.
+      Di-teleport ke <body> karena .footer memakai backdrop-filter, dan itu
+      membuat position: fixed di dalamnya ikut "menempel" ke footer,
+      bukan ke layar.
+    -->
+    <Teleport to="body">
+      <button
+        type="button"
+        class="back-to-top"
+        :class="{ 'is-visible': showTop }"
+        :tabindex="showTop ? 0 : -1"
+        aria-label="Kembali ke atas"
+        @click="scrollToTop"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </Teleport>
   </footer>
 </template>
 
 <script setup>
+import { ref, onMounted, onBeforeUnmount } from 'vue';
+
 const currentYear = new Date().getFullYear();
 
 const footerContent = {
@@ -134,6 +157,54 @@ const pageLinks = [
   { label: 'Projects', href: '/projects' },
   { label: 'Hubungi Kami', href: '/contact' },
 ];
+
+/*
+|--------------------------------------------------------------------------
+| TOMBOL KEMBALI KE ATAS
+|--------------------------------------------------------------------------
+| Yang menggulir biasanya window. Tapi beberapa halaman landing memakai
+| .landing-wrapper sebagai pembungkus, jadi dua-duanya dipantau supaya
+| tombol tetap muncul apa pun yang sebenarnya menggulir.
+*/
+const SHOW_AFTER = 400; // px
+
+const footerEl = ref(null);
+const showTop = ref(false);
+let scroller = null;
+
+function currentScroll() {
+  const windowY = window.scrollY || document.documentElement.scrollTop || 0;
+  const boxY = scroller ? scroller.scrollTop : 0;
+  return Math.max(windowY, boxY);
+}
+
+function onScroll() {
+  showTop.value = currentScroll() > SHOW_AFTER;
+}
+
+function scrollToTop() {
+  const reduce =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const behavior = reduce ? 'auto' : 'smooth';
+
+  window.scrollTo({ top: 0, behavior });
+  scroller?.scrollTo?.({ top: 0, behavior });
+}
+
+onMounted(() => {
+  scroller = footerEl.value?.closest('.landing-wrapper') ?? null;
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  scroller?.addEventListener('scroll', onScroll, { passive: true });
+
+  onScroll();
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll);
+  scroller?.removeEventListener('scroll', onScroll);
+});
 </script>
 
 <style scoped>
@@ -312,6 +383,50 @@ const pageLinks = [
 .bottom-link:hover { color: #60a5fa; }
 .bottom-sep { color: #475569; font-size: 0.7rem; }
 
+/* Tombol kembali ke atas */
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: 800;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  background: rgba(12, 18, 36, 0.78);
+  color: #93c5fd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+.back-to-top.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.back-to-top:hover {
+  background: #1d4ed8;
+  border-color: transparent;
+  color: #fff;
+}
+.back-to-top:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
+
 /* Responsive */
 @media (max-width: 992px) {
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 36px; }
@@ -321,5 +436,6 @@ const pageLinks = [
   .footer-grid { grid-template-columns: 1fr; gap: 28px; padding: 44px 0 36px; }
   .footer-col-main { grid-column: auto; }
   .footer-bottom { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .back-to-top { right: 16px; }
 }
 </style>

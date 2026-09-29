@@ -30,35 +30,36 @@ onMounted(() => {
             <!--begin::Wrapper-->
             <div class="card card-flush w-lg-650px py-5">
                 <div class="card-body py-15 py-lg-20">
+                    <!--begin::Code-->
+                    <div class="nf-code" aria-hidden="true">404</div>
+                    <!--end::Code-->
+
                     <!--begin::Title-->
-                    <h1 class="fw-bolder fs-2hx text-gray-900 mb-4">Oops!</h1>
+                    <h1 class="fw-bolder fs-1 text-gray-900 mb-3">
+                        Halaman tidak ditemukan
+                    </h1>
                     <!--end::Title-->
+
                     <!--begin::Text-->
-                    <div class="fw-semibold fs-6 text-gray-500 mb-7">
-                        We can't find that page.
+                    <div class="fw-semibold fs-6 text-gray-500 mb-9 nf-text">
+                        Alamat yang kamu buka tidak ada, sudah dipindahkan, atau
+                        kamu tidak memiliki akses ke halaman ini.
                     </div>
                     <!--end::Text-->
-                    <!--begin::Illustration-->
-                    <div class="mb-3">
-                        <img
-                            :src="getAssetPath('media/auth/404-error.png')"
-                            class="mw-100 mh-300px theme-light-show"
-                            alt=""
-                        />
-                        <img
-                            :src="getAssetPath('media/auth/404-error-dark.png')"
-                            class="mw-100 mh-300px theme-dark-show"
-                            alt=""
-                        />
-                    </div>
-                    <!--end::Illustration-->
-                    <!--begin::Link-->
-                    <div class="mb-0">
-                        <router-link to="/" class="btn btn-sm btn-primary"
-                            >Return Home</router-link
+
+                    <!--begin::Links-->
+                    <div class="d-flex flex-center flex-wrap gap-3">
+                        <router-link to="/" class="btn btn-sm btn-primary">
+                            Kembali ke Beranda
+                        </router-link>
+                        <router-link
+                            to="/projects"
+                            class="btn btn-sm btn-light-primary"
                         >
+                            Lihat Projects
+                        </router-link>
                     </div>
-                    <!--end::Link-->
+                    <!--end::Links-->
                 </div>
             </div>
             <!--end::Wrapper-->
@@ -66,3 +67,26 @@ onMounted(() => {
         <!--end::Content-->
     </div>
 </template>
+
+<style scoped>
+.nf-code {
+    font-size: clamp(5rem, 16vw, 8.5rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    margin-bottom: 1.25rem;
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(59, 130, 246, 0.3));
+    user-select: none;
+}
+
+.nf-text {
+    max-width: 420px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.7;
+}
+</style>
