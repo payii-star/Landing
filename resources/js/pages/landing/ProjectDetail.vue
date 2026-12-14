@@ -261,6 +261,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useLandingStore } from "@/stores/landing";
+import { getBackendOrigin } from "@/core/helpers/api";
 import LandingNavbar from "@/components/LandingNavbar.vue";
 import LandingFooter from "@/components/LandingFooter.vue";
 import ParticleBackground from "@/components/ParticleBackground.vue";
@@ -300,7 +301,7 @@ const project = computed(() =>
 | jadi URL lengkap ke storage E-pkl.
 |--------------------------------------------------------------------------
 */
-const BACKEND_ORIGIN = "http://192.168.112.210:8000";
+const BACKEND_ORIGIN = getBackendOrigin();
 
 const imageUrl = computed(() => {
   if (!project.value) return "";

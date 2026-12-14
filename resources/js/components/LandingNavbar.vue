@@ -484,6 +484,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRoute } from "vue-router";
+import { getSignInUrl } from "@/core/helpers/api";
 
 type StaticMenu = {
     id: number;
@@ -554,7 +555,7 @@ const staticMenus: StaticMenu[] = [
         id: 6,
         label: "Masuk",
         mobile_label: "Masuk",
-        url: "http://192.168.112.210:8000/sign-in",
+        url: getSignInUrl(),
         type: "button-primary",
     },
 ];

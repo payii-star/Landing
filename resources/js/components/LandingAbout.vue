@@ -69,11 +69,12 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
+import { getApiUrl, getBackendOrigin } from '@/core/helpers/api';
 import { mockAbout } from '@/mocks/landingMock';
 
 const aboutData = ref({ ...mockAbout });
 
-const API_URL = import.meta.env.VITE_API_URL || "http://192.168.112.210:8000/api";
+const API_URL = getApiUrl();
 
 // Sama seperti pola di stores/landing.ts — bisa dimatikan lewat .env kalau perlu
 const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK_FALLBACK !== "false";
@@ -93,7 +94,7 @@ const fetchAboutData = async () => {
 };
 
 const getImageUrl = (path: string | null) => {
-  const backendUrl = API_URL.replace('/api', '');
+  const backendUrl = getBackendOrigin();
   return path
     ? `${backendUrl}/storage/${path}`
     : 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80';

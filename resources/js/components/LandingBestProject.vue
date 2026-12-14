@@ -70,9 +70,9 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
+import { getApiUrl, getBackendOrigin } from '@/core/helpers/api';
 
-// ── Samain sama pola di stores/project.ts, biar konsisten dan gak salah host ──
-const API_URL = import.meta.env.VITE_API_URL || 'http://192.168.112.210:8000/api';
+const API_URL = getApiUrl();
 
 const projects = ref([]);
 const loading = ref(true);
@@ -86,12 +86,11 @@ const loadError = ref(false);
 |
 | thumbnail: "landing/projects/xxxxx.png"
 |
-| atau URL lengkap. Foto project fisiknya tersimpan di storage E-pkl
-| (192.168.112.210), sama seperti yang dipakai components/landing/Projects.vue
-| di halaman /projects — disamakan persis biar konsisten.
+| atau URL lengkap. Foto project fisiknya disimpan di origin backend API,
+| sama seperti halaman /projects — disamakan persis biar konsisten.
 |--------------------------------------------------------------------------
 */
-const BACKEND_ORIGIN = 'http://192.168.112.210:8000';
+const BACKEND_ORIGIN = getBackendOrigin();
 
 const getImageUrl = (thumbnail) => {
   if (!thumbnail) return '';

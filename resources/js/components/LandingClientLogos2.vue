@@ -76,12 +76,12 @@
 
 <script setup>
 import { computed, ref, onMounted } from 'vue';
+import { getBackendOrigin } from '@/core/helpers/api';
 import { useLandingStore } from '@/stores/landing';
 import { mockClientLogos } from '@/mocks/landingMock';
 
 const landingStore = useLandingStore();
 const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK_FALLBACK !== "false";
-const API_URL = import.meta.env.VITE_API_URL || "http://192.168.112.210:8000/api";
 
 // Logo dari seeder/DB disimpan sebagai path relatif ("/media/clients/xxx.png"
 // atau "/storage/clients/xxx.png"). Path relatif itu harus diarahkan ke
@@ -89,7 +89,7 @@ const API_URL = import.meta.env.VITE_API_URL || "http://192.168.112.210:8000/api
 const resolveLogoUrl = (url) => {
   if (!url) return url;
   if (/^https?:\/\//i.test(url)) return url; // sudah absolute, biarkan
-  const backendUrl = API_URL.replace('/api', '');
+  const backendUrl = getBackendOrigin();
   return url.startsWith('/') ? `${backendUrl}${url}` : `${backendUrl}/${url}`;
 };
 

@@ -146,6 +146,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { getBackendOrigin } from '@/core/helpers/api';
 
 export interface HeroData {
   title?: string; subtitle?: string;
@@ -178,7 +179,7 @@ const titleWords = computed(() => {
 const getImageUrl = (p?: string) => {
   if (!p) return '';
   if (p.startsWith('http')) return p;
-  return `http://192.168.112.210:8000/storage/${p}`;
+  return `${getBackendOrigin()}/storage/${p}`;
 };
 
 const scrollToGrid = () => {

@@ -32,6 +32,8 @@
  */
 
 // ── 1. CONTENT UTAMA (Navbar/Hero — endpoint /front/content) ──
+import { getSignInUrl } from "@/core/helpers/api";
+
 export const mockContent = {
   app_name: "Mcflyon Teknologi Indonesia",
   logo: "/media/logo/logo-placeholder.png",
@@ -160,7 +162,7 @@ export const mockNavbar = [
   {
     id: 6,
     label: "Masuk",
-    url: import.meta.env.VITE_EPKL_LOGIN_URL || "http://192.168.112.210:8000/sign-in",
+    url: getSignInUrl(),
     type: "button-primary" as const,
     target: "_self" as const,
     visibility: "guest" as const,

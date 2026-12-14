@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import axios from "axios";
+import { getApiUrl } from "@/core/helpers/api";
 
 import {
     mockContent,
@@ -91,10 +92,7 @@ interface Project {
 
 // ── CONFIG ─────────────────────────────────────────────────────────
 
-export const API_URL =
-    import.meta.env.VITE_API_URL ||
-    import.meta.env.VITE_APP_API_URL ||
-    "http://192.168.112.210:8000/api";
+export const API_URL = getApiUrl();
 
 const USE_MOCK_FALLBACK =
     import.meta.env.VITE_USE_MOCK_FALLBACK !== "false";
@@ -139,13 +137,25 @@ export const useLandingStore = defineStore("landing", () => {
             if (response.data?.success) {
                 content.value = response.data.data || {};
 
-                // Client logos disimpan di E-PKL dan tersedia melalui endpoint
-                // terpisah, jadi ambil langsung dari backend E-PKL juga.
-                const logosResponse = await axios.get(
-                    `${API_URL}/front/client-logos`
-                );
-                content.value.client_logos =
-                    logosResponse.data?.data || [];
+                // /front/content pada backend Landing sudah menyertakan client_logos
+                // (diambil dari E-PKL atau fallback lokal). Jika belum ada, coba
+                // endpoint /front/client-logos secara terpisah tanpa menimpa content.
+                if (
+                    !Array.isArray(content.value.client_logos) ||
+                    content.value.client_logos.length === 0
+                ) {
+                    try {
+                        const logosResponse = await axios.get(
+                            `${API_URL}/front/client-logos`
+                        );
+                        if (Array.isArray(logosResponse.data?.data)) {
+                            content.value.client_logos =
+                                logosResponse.data.data;
+                        }
+                    } catch {
+                        // Biarkan client_logos dari /front/content (array kosong jika belum ada)
+                    }
+                }
             } else {
                 throw new Error(
                     response.data?.message ||

@@ -8,6 +8,7 @@ import laravel from "laravel-vite-plugin";
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
     process.env = { ...process.env, ...loadEnv(mode, process.cwd()) };
+    const viteHost = process.env.VITE_HOST || "localhost";
 
     return {
         server: {
@@ -15,9 +16,9 @@ export default defineConfig(({ mode }) => {
             port: 5173,
             strictPort: true,
             cors: true,               // izinkan cross-origin request ke dev server
-            origin: `http://${process.env.VITE_HOST}:5173`, // dipakai Laravel utk generate URL asset
+            origin: `http://${viteHost}:5173`, // dipakai Laravel utk generate URL asset
             hmr: {
-                host: process.env.VITE_HOST, // biar websocket HMR juga tetap connect ke IP yang benar
+                host: viteHost, // biar websocket HMR juga tetap connect ke IP yang benar
             },
         },
         plugins: [

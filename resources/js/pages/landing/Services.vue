@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import axios from 'axios';
+import { getApiUrl } from '@/core/helpers/api';
 import { mockServices } from '@/mocks/landingMock';
 
 import LandingNavbar from "@/components/LandingNavbar.vue";
@@ -16,7 +17,7 @@ import ParticleBackground from '@/components/ParticleBackground.vue';
 const heroData = ref<any>(null);
 const servicesData = ref<any[]>([]);
 
-const API_URL = import.meta.env.VITE_API_URL || "http://192.168.112.210:8000/api";
+const API_URL = getApiUrl();
 // Sama seperti pola di stores/landing.ts — bisa dimatikan lewat .env kalau perlu
 const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK_FALLBACK !== "false";
 

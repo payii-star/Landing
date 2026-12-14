@@ -366,6 +366,7 @@ import {
 } from 'vue'
 
 import { useLandingStore } from '@/stores/landing'
+import { getBackendOrigin } from '@/core/helpers/api'
 
 const landingStore = useLandingStore()
 
@@ -561,7 +562,7 @@ function onWindowScroll() {
 | Kita bentuk URL berdasarkan host aplikasi yang sedang dibuka.
 |--------------------------------------------------------------------------
 */
-const BACKEND_ORIGIN = 'http://192.168.112.210:8000'
+const BACKEND_ORIGIN = getBackendOrigin()
 
 function getImageUrl(project) {
   if (!project?.thumbnail) {
@@ -595,8 +596,7 @@ function getImageUrl(project) {
   // Contoh response API:
   // landing/projects/8EykNebpkOGSRtRPzCyzBnN3B4YNWpoirUyywgCR.jpg
   //
-  // URL publiknya:
-  // http://192.168.112.210:8000/storage/landing/projects/....
+  // URL publiknya menggunakan origin backend API.
   let path = image.replace(/^\/+/, '')
 
   // Jangan sampai /storage/storage/... jika backend mengirim path

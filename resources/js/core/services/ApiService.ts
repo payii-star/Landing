@@ -3,6 +3,7 @@ import type { AxiosResponse } from "axios";
 import axios from "axios";
 import VueAxios from "vue-axios";
 import JwtService from "@/core/services/JwtService";
+import { getApiUrl } from "@/core/helpers/api";
 
 /**
  * @description service to call HTTP request via Axios
@@ -19,8 +20,7 @@ class ApiService {
     public static init(app: App<Element>) {
         ApiService.vueInstance = app;
         ApiService.vueInstance.use(VueAxios, axios);
-        ApiService.vueInstance.axios.defaults.baseURL =
-            import.meta.env.VITE_APP_API_URL;
+        ApiService.vueInstance.axios.defaults.baseURL = getApiUrl();
     }
 
     /**

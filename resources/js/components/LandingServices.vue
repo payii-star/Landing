@@ -110,12 +110,9 @@
 
 <script setup lang="ts">
 import { useLandingStore } from "@/stores/landing";
+import { getBackendOrigin } from "@/core/helpers/api";
 
 const landingStore = useLandingStore();
-
-const API_URL =
-    import.meta.env.VITE_API_URL ||
-    "http://192.168.112.210:8000/api";
 
 function getIconUrl(icon: string): string {
     if (!icon) {
@@ -130,7 +127,7 @@ function getIconUrl(icon: string): string {
         return icon;
     }
 
-    return `${API_URL.replace(/\/api\/?$/, "")}/storage/${icon}`;
+    return `${getBackendOrigin()}/storage/${icon}`;
 }
 
 function handleImageError(event: Event) {

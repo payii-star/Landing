@@ -45,9 +45,10 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import axios from 'axios';
+import { getApiUrl } from '@/core/helpers/api';
 import { mockCta } from '@/mocks/landingMock';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://192.168.112.210:8000/api';
+const API_URL = getApiUrl();
 const USE_MOCK_FALLBACK = import.meta.env.VITE_USE_MOCK_FALLBACK !== 'false';
 
 const ctaData = ref(null);

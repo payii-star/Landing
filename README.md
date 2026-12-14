@@ -65,3 +65,29 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 # ukk_resep
+
+## Akses development dari perangkat lain di jaringan lokal
+
+Untuk melihat perubahan source secara langsung dari perangkat lain:
+
+1. Pastikan `APP_URL` menunjuk ke IP komputer yang menjalankan Laravel, misalnya
+   `http://192.168.112.26:8000`, dan set `VITE_HOST` ke IP komputer yang sama.
+   Biarkan `VITE_API_URL` dan `VITE_APP_API_URL` kosong jika API Laravel berjalan
+   di komputer ini; frontend akan memakai origin browser yang sedang dibuka.
+2. Jalankan Laravel pada semua interface:
+   `php artisan serve --host=0.0.0.0 --port=8000`
+3. Jalankan Vite dengan `npm run dev`. Konfigurasi Vite proyek ini sudah bind ke
+   `0.0.0.0`; setelah mengubah `VITE_HOST`, restart Vite agar asset dan HMR
+   memakai alamat baru.
+4. Buka `http://<IP-komputer>:8000` dari perangkat lain. Port `5173` dipakai
+   Vite untuk asset/HMR, jadi izinkan koneksi TCP masuk ke port `8000` dan
+   `5173` pada Windows Firewall untuk jaringan private. Jangan buka port ini ke
+   jaringan publik.
+
+Jika frontend ini memang harus mengambil API dari server lain seperti
+`192.168.112.210:8000`, isi `VITE_API_URL` atau `VITE_APP_API_URL` dengan
+`http://192.168.112.210:8000/api`, lalu restart Vite (atau build ulang untuk
+deployment). Pemilik server tersebut perlu memastikan API dapat dijangkau dari
+jaringan dan CORS mengizinkan origin frontend, misalnya
+`http://192.168.112.26:8000`. Jika API yang dipakai adalah API lokal, pemilik
+server `.210` tidak perlu mengubah apa pun.

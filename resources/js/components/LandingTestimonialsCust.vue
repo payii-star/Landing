@@ -73,6 +73,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { getBackendOrigin } from '@/core/helpers/api';
 import { useLandingStore } from '@/stores/landing';
 
 const landingStore = useLandingStore();
@@ -89,10 +90,7 @@ const paused1 = ref(false);
 
 const getImageUrl = (path: string | null) => {
   if (!path) return `https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff`;
-  const backendUrl = import.meta.env.VITE_API_URL
-    ? import.meta.env.VITE_API_URL.replace('/api', '')
-    : 'http://192.168.112.210:8000';
-  return path.startsWith('http') ? path : `${backendUrl}/storage/${path}`;
+  return path.startsWith('http') ? path : `${getBackendOrigin()}/storage/${path}`;
 };
 
 const paddedRow1 = computed(() => {
