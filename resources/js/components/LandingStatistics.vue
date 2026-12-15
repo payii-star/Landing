@@ -117,8 +117,21 @@ interface ParsedStat {
   decimalSep: string; // ',' | '.'
 }
 
+/*
+ * Angka polos >= 1000 otomatis diberi titik ribuan: 9000000 -> 9.000.000.
+ * Angka yang sudah ada titik/koma tidak disentuh, dan angka 4 digit
+ * di rentang 1900-2100 dianggap tahun (mis. "Sejak 2015") sehingga tetap.
+ */
+function groupThousands(text: string): string {
+  return text.replace(/(^|[^\d.,])(\d{4,})(?!\d|[.,]\d)/g, (_m, pre: string, num: string) => {
+    const n = Number(num);
+    if (num.length === 4 && n >= 1900 && n <= 2100) return pre + num;
+    return pre + num.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  });
+}
+
 function parseStat(value: unknown): ParsedStat | null {
-  const text = String(value ?? '').trim();
+  const text = groupThousands(String(value ?? '').trim());
   const m = text.match(/^(\D*)(\d[\d.,]*)(.*)$/);
   if (!m) return null;
 
@@ -168,6 +181,9 @@ function parseStat(value: unknown): ParsedStat | null {
     return null;                                              // ambigu, mis. "1,500"
   }
 
+  // tahun (mis. "2020") ditampilkan langsung, tidak dihitung naik dari 0
+  if (/^\d{4}$/.test(token) && target >= 1900 && target <= 2100) return null;
+
   if (!Number.isFinite(target) || target <= 0) return null;
 
   return { prefix, suffix, target, decimals, thousands, decimalSep };
@@ -201,7 +217,7 @@ let observer: IntersectionObserver | null = null;
 let alive = true;
 
 const statKey = (stat: StatItem) => `${stat.id}|${stat.statistic}`;
-const rawText = (stat: StatItem) => String(stat.statistic ?? '').trim();
+const rawText = (stat: StatItem) => groupThousands(String(stat.statistic ?? '').trim());
 
 function displayText(stat: StatItem): string {
   const key = statKey(stat);

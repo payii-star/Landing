@@ -38,9 +38,24 @@
               <div class="tst-card">
                 <div class="card-inner">
                   <div class="card-top">
-                    <div class="tst-stars">
-                      <svg v-for="s in item.rating || 5" :key="s" viewBox="0 0 24 24" width="14" height="14" class="star-icon">
-                        <path fill="#fbbf24" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                    <!-- Rating diatur dari dashboard (1-5). Bintang yang tidak menyala tetap
+                         tampil redup, supaya terbaca sebagai "4 dari 5", bukan cuma 4 bintang. -->
+                    <div
+                      class="tst-stars"
+                      role="img"
+                      :aria-label="`Rating ${ratingOf(item)} dari 5`"
+                    >
+                      <svg
+                        v-for="s in 5"
+                        :key="s"
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        class="star-icon"
+                        :class="{ 'is-off': s > ratingOf(item) }"
+                        aria-hidden="true"
+                      >
+                        <path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
                       </svg>
                     </div>
                     <div class="tst-quote-icon">
@@ -78,10 +93,6 @@ import { useLandingStore } from '@/stores/landing';
 
 const landingStore = useLandingStore();
 
-// Sumber data disatukan dengan LandingTestimonials.vue lewat landingStore.testimonials
-// (dulu component ini fetch sendiri ke endpoint '/landing/testimonials-public' yang
-// tidak pernah terdaftar di backend manapun — selalu gagal diam-diam)
-// Khusus filter placement 'services' — testimoni Beranda (Fahrur Rozi) tidak ikut tampil di sini
 const testimonials = computed(() =>
   landingStore.testimonials.filter(t => t.placement === 'services')
 );
@@ -91,6 +102,13 @@ const paused1 = ref(false);
 const getImageUrl = (path: string | null) => {
   if (!path) return `https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff`;
   return path.startsWith('http') ? path : `${getBackendOrigin()}/storage/${path}`;
+};
+
+// Jumlah bintang menyala, dibaca dari field "rating" yang diisi di dashboard.
+// Kalau kosong / bukan angka / di luar 1-5, dianggap 5 (sama seperti perilaku lama).
+const ratingOf = (item: { rating?: unknown }): number => {
+  const n = Math.round(Number(item.rating));
+  return Number.isFinite(n) && n >= 1 ? Math.min(n, 5) : 5;
 };
 
 const paddedRow1 = computed(() => {
@@ -143,7 +161,12 @@ onMounted(async () => {
 }
 .star-icon {
   flex-shrink: 0;
+  color: #fbbf24;
   filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.4));
+}
+.star-icon.is-off {
+  color: rgba(148, 163, 184, 0.3);
+  filter: none;
 }
 
 /* 4. LAYOUT & TEKS */
