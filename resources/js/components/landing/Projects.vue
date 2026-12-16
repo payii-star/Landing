@@ -307,31 +307,55 @@
         </TransitionGroup>
 
         <!-- ═════════════════════════════════════════════════════════
-             SKELETON SAAT MEMUAT 3 PROYEK BERIKUTNYA
-             (persis seperti YouTube: card kosong muncul dulu
-             sebelum konten asli render)
+             SPINNER & SKELETON SAAT MEMUAT 3 PROYEK BERIKUTNYA
+             (ala YouTube: spinner + skeleton muncul saat scroll,
+             lalu render bertahap per 3 project)
         ═════════════════════════════════════════════════════════ -->
         <div
           v-if="loadingMore"
-          class="project-grid load-more-skeleton"
+          class="load-more-wrap"
         >
-          <div
-            v-for="n in LOAD_STEP"
-            :key="'lm-skeleton-' + n"
-            class="yt-skeleton-item"
-          >
-            <div class="yt-skeleton-thumb"></div>
+          <div class="project-grid load-more-skeleton">
+            <div
+              v-for="n in pendingLoadCount"
+              :key="'lm-skeleton-' + n"
+              class="yt-skeleton-item"
+            >
+              <div class="yt-skeleton-thumb"></div>
 
-            <div class="yt-skeleton-meta">
-              <div class="yt-skeleton-avatar"></div>
+              <div class="yt-skeleton-meta">
+                <div class="yt-skeleton-avatar"></div>
 
-              <div class="yt-skeleton-lines">
-                <div class="yt-skeleton-line yt-skeleton-line-1"></div>
-                <div class="yt-skeleton-line yt-skeleton-line-2"></div>
+                <div class="yt-skeleton-lines">
+                  <div class="yt-skeleton-line yt-skeleton-line-1"></div>
+                  <div class="yt-skeleton-line yt-skeleton-line-2"></div>
+                </div>
               </div>
             </div>
           </div>
+
+          <div
+            class="yt-spinner-wrap"
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              class="yt-spinner"
+              aria-hidden="true"
+            ></span>
+            <span class="yt-spinner-text">
+              Memuat proyek lainnya...
+            </span>
+          </div>
         </div>
+
+        <!-- SENTINEL INFINITE SCROLL (di bawah grid, sebelum footer) -->
+        <div
+          v-if="hasMore"
+          ref="loadMoreSentinel"
+          class="load-more-sentinel"
+          aria-hidden="true"
+        ></div>
 
         <!-- SEMUA PROYEK SUDAH TAMPIL -->
         <div
@@ -339,7 +363,7 @@
           class="load-more-done"
         >
           <i class="fa-solid fa-circle-check"></i>
-          Semua proyek telah ditampilkan
+          Semua proyek telah ditampilkan ({{ displayedProjects.length }}/{{ filteredProjects.length }})
         </div>
 
         <!-- EMPTY -->
@@ -462,18 +486,26 @@ const filteredProjects = computed(() => {
 
 /*
 |--------------------------------------------------------------------------
-| INFINITE SCROLL (ala YouTube, per 3)
+| INFINITE SCROLL (ala YouTube: tampil 6 awal, tambah 3 per scroll)
 |--------------------------------------------------------------------------
 | - Awal render: tampilkan INITIAL_VISIBLE (6) project.
-| - Saat sentinel discroll ke layar: otomatis tambah LOAD_STEP (3),
-|   dengan skeleton card muncul sebentar selagi "memuat".
+| - Saat sentinel di bawah grid discroll ke layar: tampilkan load spinner
+|   + skeleton sebentar, lalu tambah LOAD_STEP (3) project.
+| - Tidak auto-looping terus-menerus: setelah 1 batch dimuat, tunggu
+|   user scroll lagi ke posisi sentinel baru.
 | - Filter Semua/Web/Mobile diganti -> reset ke tampilan awal.
 */
 const INITIAL_VISIBLE = 6
 const LOAD_STEP = 3
+const LOAD_DELAY_MS = 700
+const SENTINEL_OFFSET_PX = 40
 
 const visibleCount = ref(INITIAL_VISIBLE)
 const loadingMore = ref(false)
+const loadMoreSentinel = ref(null)
+
+let loadTimer = null
+let loadMoreObserver = null
 
 const displayedProjects = computed(() =>
   filteredProjects.value.slice(0, visibleCount.value)
@@ -483,53 +515,91 @@ const hasMore = computed(() =>
   visibleCount.value < filteredProjects.value.length
 )
 
+const pendingLoadCount = computed(() =>
+  Math.min(
+    LOAD_STEP,
+    Math.max(0, filteredProjects.value.length - visibleCount.value)
+  )
+)
+
+function clearLoadTimer() {
+  if (loadTimer !== null) {
+    window.clearTimeout(loadTimer)
+    loadTimer = null
+  }
+}
+
 function loadMore() {
   if (loadingMore.value || !hasMore.value) return
 
   loadingMore.value = true
 
-  // delay singkat biar skeleton sempat terlihat,
-  // persis kesan "memuat" seperti di YouTube.
-  setTimeout(() => {
+  clearLoadTimer()
+  loadTimer = window.setTimeout(() => {
+    loadTimer = null
     visibleCount.value += LOAD_STEP
     loadingMore.value = false
 
-    // Kalau setelah nambah data area bawah masih dekat viewport
-    // (misal layar besar/ultrawide), langsung lanjut load lagi
-    // tanpa nunggu user scroll manual -> efek "terus turun".
     nextTick(() => {
-      checkScrollAndLoadMore()
+      setupLoadMoreObserver()
     })
-  }, 700)
+  }, LOAD_DELAY_MS)
+}
+
+function setupLoadMoreObserver() {
+  if (loadMoreObserver) {
+    loadMoreObserver.disconnect()
+    loadMoreObserver = null
+  }
+
+  if (
+    typeof IntersectionObserver === 'undefined' ||
+    !loadMoreSentinel.value ||
+    !hasMore.value
+  ) {
+    return
+  }
+
+  loadMoreObserver = new IntersectionObserver(
+    entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && !loadingMore.value && hasMore.value) {
+          loadMore()
+          break
+        }
+      }
+    },
+    {
+      rootMargin: `0px 0px ${SENTINEL_OFFSET_PX}px 0px`,
+      threshold: 0.01
+    }
+  )
+
+  loadMoreObserver.observe(loadMoreSentinel.value)
 }
 
 // reset ke tampilan awal setiap kali filter diganti
 watch(activeFilter, () => {
+  clearLoadTimer()
+  loadingMore.value = false
   visibleCount.value = INITIAL_VISIBLE
 
   nextTick(() => {
-    checkScrollAndLoadMore()
+    setupLoadMoreObserver()
   })
 })
 
 /*
 |--------------------------------------------------------------------------
-| DETEKSI SCROLL (auto-load saat mendekati dasar halaman)
+| DETEKSI SCROLL CADANGAN (saat user scroll lanjut setelah sentinel lewat)
 |--------------------------------------------------------------------------
-| Menggunakan window scroll listener langsung (bukan sentinel
-| IntersectionObserver) supaya loading benar-benar terpicu tiap kali
-| posisi scroll mendekati dasar halaman, tanpa perlu scroll naik
-| sedikit dulu baru bisa memicu load berikutnya.
 */
-const SCROLL_THRESHOLD = 600 // px dari dasar halaman
+function checkSentinelOnScroll() {
+  if (loadingMore.value || !hasMore.value || !loadMoreSentinel.value) return
 
-function checkScrollAndLoadMore() {
-  if (loadingMore.value || !hasMore.value) return
+  const rect = loadMoreSentinel.value.getBoundingClientRect()
 
-  const scrollBottom = window.scrollY + window.innerHeight
-  const pageHeight = document.documentElement.scrollHeight
-
-  if (pageHeight - scrollBottom <= SCROLL_THRESHOLD) {
+  if (rect.top <= window.innerHeight + SENTINEL_OFFSET_PX) {
     loadMore()
   }
 }
@@ -542,7 +612,7 @@ function onWindowScroll() {
   scrollTicking = true
 
   window.requestAnimationFrame(() => {
-    checkScrollAndLoadMore()
+    checkSentinelOnScroll()
     scrollTicking = false
   })
 }
@@ -775,12 +845,9 @@ onMounted(async () => {
   await nextTick()
 
   setupReveal()
+  setupLoadMoreObserver()
 
   window.addEventListener('scroll', onWindowScroll, { passive: true })
-
-  // cek langsung saat mount: kalau layar besar dan 6 item awal
-  // belum memenuhi viewport, otomatis lanjut load tanpa nunggu scroll.
-  checkScrollAndLoadMore()
 })
 
 /*
@@ -789,9 +856,16 @@ onMounted(async () => {
 |--------------------------------------------------------------------------
 */
 onBeforeUnmount(() => {
+  clearLoadTimer()
+
   if (revealObserver) {
     revealObserver.disconnect()
     revealObserver = null
+  }
+
+  if (loadMoreObserver) {
+    loadMoreObserver.disconnect()
+    loadMoreObserver = null
   }
 
   window.removeEventListener('scroll', onWindowScroll)
@@ -1516,8 +1590,51 @@ onBeforeUnmount(() => {
    LOAD MORE
 ══════════════════════════════════════════════════════════════ */
 
-.load-more-skeleton {
+.load-more-wrap {
   margin-top: 1.5rem;
+}
+
+.load-more-skeleton {
+  margin-top: 0;
+}
+
+.yt-spinner-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+  padding: 10px 0;
+}
+
+.yt-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid rgba(148, 163, 184, 0.22);
+  border-top-color: #38bdf8;
+  border-right-color: #6366f1;
+  animation: yt-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+.yt-spinner-text {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+@keyframes yt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.load-more-sentinel {
+  width: 100%;
+  height: 1px;
+  pointer-events: none;
 }
 
 .load-more-done {

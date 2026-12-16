@@ -70,24 +70,24 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 Untuk melihat perubahan source secara langsung dari perangkat lain:
 
-1. Pastikan `APP_URL` menunjuk ke IP komputer yang menjalankan Laravel, misalnya
-   `http://192.168.112.26:8000`, dan set `VITE_HOST` ke IP komputer yang sama.
-   Biarkan `VITE_API_URL` dan `VITE_APP_API_URL` kosong jika API Laravel berjalan
-   di komputer ini; frontend akan memakai origin browser yang sedang dibuka.
-2. Jalankan Laravel pada semua interface:
+1. Atur IP komputer di Windows/router agar host aplikasi memakai `192.168.112.5`
+   dan host backend/API memakai `192.168.112.26`. Pastikan keduanya unik dalam
+   jaringan yang sama.
+2. Set `APP_URL=http://192.168.112.5:8000` dan `VITE_HOST=192.168.112.5`.
+   Set `VITE_API_URL=http://192.168.112.26:8000/api` jika API berada di host
+   `.26`; jika API juga ada di host aplikasi, biarkan `VITE_API_URL` dan
+   `VITE_APP_API_URL` kosong.
+3. Jalankan Laravel pada semua interface:
    `php artisan serve --host=0.0.0.0 --port=8000`
-3. Jalankan Vite dengan `npm run dev`. Konfigurasi Vite proyek ini sudah bind ke
+4. Jalankan Vite dengan `npm run dev`. Konfigurasi Vite proyek ini sudah bind ke
    `0.0.0.0`; setelah mengubah `VITE_HOST`, restart Vite agar asset dan HMR
    memakai alamat baru.
-4. Buka `http://<IP-komputer>:8000` dari perangkat lain. Port `5173` dipakai
+5. Buka `http://192.168.112.5:8000` dari perangkat lain. Port `5173` dipakai
    Vite untuk asset/HMR, jadi izinkan koneksi TCP masuk ke port `8000` dan
    `5173` pada Windows Firewall untuk jaringan private. Jangan buka port ini ke
    jaringan publik.
 
-Jika frontend ini memang harus mengambil API dari server lain seperti
-`192.168.112.210:8000`, isi `VITE_API_URL` atau `VITE_APP_API_URL` dengan
-`http://192.168.112.210:8000/api`, lalu restart Vite (atau build ulang untuk
-deployment). Pemilik server tersebut perlu memastikan API dapat dijangkau dari
-jaringan dan CORS mengizinkan origin frontend, misalnya
-`http://192.168.112.26:8000`. Jika API yang dipakai adalah API lokal, pemilik
-server `.210` tidak perlu mengubah apa pun.
+Jika hanya IP yang berpindah, internal API key tidak perlu diganti. Pastikan
+nilai key yang dipakai pengirim dan penerima tetap sama. Jika key memang perlu
+dirotasi, ubah pada kedua aplikasi sekaligus; jangan masukkan key ke variabel
+`VITE_*` karena variabel tersebut dikirim ke browser.
