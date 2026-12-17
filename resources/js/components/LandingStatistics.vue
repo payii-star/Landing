@@ -541,7 +541,21 @@ onBeforeUnmount(() => {
   .stat-card { padding: 32px 18px 28px; }
   .stats-header { margin-bottom: 40px; }
 }
-@media (max-width: 400px) {
-  .stats-grid { grid-template-columns: 1fr; }
+@media (max-width: 640px) {
+  /* tetap 2 kolom (2x2) sampai layar kecil; kartu diperkecil */
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card { padding: 22px 10px 18px; border-radius: 16px; }
+  .stat-card:hover { transform: none; }
+  .stat-num { top: 8px; right: 10px; }
+  .stat-icon-wrap { width: 44px; height: 44px; margin-bottom: 12px; }
+  .stat-icon-bg { border-radius: 14px; }
+  .stat-icon-el { font-size: 1.05rem; }
+  .stat-value {
+    font-size: clamp(1.2rem, 5.4vw, 1.9rem);
+    max-width: 100%;
+    margin-bottom: 8px;
+  }
+  .stat-label { font-size: 0.62rem; letter-spacing: 0.06em; }
+  .sk-icon { width: 44px; height: 44px; border-radius: 14px; margin-bottom: 12px; }
 }
 </style>

@@ -140,4 +140,51 @@ onMounted(() => {
   right:-160px;
 }
 
+/* ── Responsive ── */
+
+@media (max-width: 768px) {
+  .projects-hero {
+    padding: 100px 0 40px;
+  }
+
+  .hero-title {
+    font-size: 2.1rem;
+    line-height: 1.2;
+  }
+
+  .hero-subtitle {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .projects-hero {
+    padding: 88px 0 20px;
+  }
+
+  .hero-label {
+    font-size: 0.62rem;
+    letter-spacing: 1.5px;
+    padding: 5px 12px;
+  }
+
+  .hero-title {
+    font-size: 1.55rem;
+    line-height: 1.25;
+    margin-top: 12px;
+  }
+
+  .hero-subtitle {
+    font-size: 0.85rem;
+    line-height: 1.55;
+    margin-top: 12px;
+    padding: 0 8px;
+  }
+
+  .hero-orb {
+    width: 280px;
+    height: 280px;
+  }
+}
+
 </style>

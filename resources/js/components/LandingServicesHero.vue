@@ -387,16 +387,48 @@ const getIconType = (title = '') => {
   .hero-visual { max-width: 520px; margin: 0 auto; }
 }
 @media (max-width: 768px) {
-  .svc-page { padding: 72px 0 88px; }
+  .svc-page { padding: 56px 0 72px; }
   .hero-title { font-size: 2rem; }
-  .section-divider { margin: 64px auto 48px; }
-  .cards-wrap { grid-template-columns: 1fr; gap: 16px; }
-  .svc-card { padding: 36px 28px 30px; }
+  .hero-sub { font-size: 0.95rem; line-height: 1.7; margin-bottom: 28px; }
+  .section-divider { margin: 48px auto 32px; }
+
+  /* kartu layanan: 2 kolom ringkas */
+  .cards-wrap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .svc-card {
+    padding: 16px 14px 18px;
+    border-radius: 14px;
+  }
+  .svc-card:hover { transform: none; }
+
+  .card-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .icon-img { width: 22px; height: 22px; }
+  .card-icon i.icon-img { font-size: 20px; }
+
+  .card-title {
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .card-desc {
+    font-size: 0.78rem;
+    line-height: 1.55;
+    color: #8494b2;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 @media (max-width: 480px) {
-  .svc-page { padding: 56px 0 72px; }
+  .svc-page { padding: 44px 0 56px; }
   .hero-title { font-size: 1.7rem; }
-  .svc-card { padding: 28px 22px 24px; }
-  .card-title { font-size: 1.15rem; }
+  .svc-card { padding: 14px 12px 16px; }
+  .card-title { font-size: 0.9rem; }
 }
 </style>

@@ -162,18 +162,44 @@ const whyUsItems = computed(() =>
 
 /* Responsive */
 @media (max-width: 768px) {
-  .whyus-section { padding: 72px 16px 80px; }
+  .whyus-section { padding: 64px 16px 72px; }
   .section-title { font-size: 1.9rem; }
-  .whyus-grid { grid-template-columns: 1fr; gap: 14px; }
-  .whyus-card { padding: 24px 22px 28px; }
+  .whyus-header { margin-bottom: 40px; }
+
+  /* 2 kolom ringkas */
+  .whyus-grid { gap: 12px; }
+
+  .whyus-card {
+    flex: 0 0 calc(50% - 6px);
+    max-width: none;
+    min-width: 0;
+    padding: 16px 14px 18px;
+    gap: 12px;
+    border-radius: 14px;
+  }
+  .whyus-card:hover { transform: none; }
+
+  .icon-wrapper { width: 42px; height: 42px; border-radius: 12px; }
+  .whyus-icon { width: 22px; height: 22px; }
+
+  .card-body { gap: 6px; }
+  .card-desc {
+    font-size: 0.8rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 @media (max-width: 480px) {
-  .whyus-section { padding: 56px 14px 64px; }
+  .whyus-section { padding: 48px 14px 56px; }
   .section-title { font-size: 1.6rem; }
-  .whyus-header { margin-bottom: 40px; }
+  .section-subtitle { font-size: 0.9rem; }
+  .whyus-header { margin-bottom: 32px; }
 }
 @media (max-width: 360px) {
   .section-title { font-size: 1.4rem; }
-  .whyus-card { padding: 20px 16px 24px; }
+  .whyus-card { padding: 14px 12px 16px; }
 }
 </style>

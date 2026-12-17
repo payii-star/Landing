@@ -46,29 +46,21 @@
               <span class="info-text">{{ store.setting.email }}</span>
             </a>
 
-            <!-- WhatsApp / Telepon -->
-            <a
-              v-if="store.setting.whatsapp || store.setting.phone"
-              :href="`https://wa.me/${(store.setting.whatsapp || store.setting.phone).replace(/\D/g,'')}`"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="info-item"
-            >
+            <!-- Telepon: nomor yang sama, dibuka lewat WhatsApp (bukan panggilan langsung) -->
+            <a :href="waLink()" target="_blank" rel="noopener noreferrer" class="info-item">
               <span class="info-icon">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                   <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
               </span>
-              <span class="info-text">
-                {{ store.setting.whatsapp || store.setting.phone }}
-              </span>
+              <span class="info-text">{{ WA_DISPLAY }}</span>
             </a>
 
             <!-- Alamat -->
             <a
               v-if="store.setting.address"
-              :href="store.setting.maps_url || '#'"
-              :target="store.setting.maps_url ? '_blank' : '_self'"
+              :href="mapsLink"
+              target="_blank"
               rel="noopener noreferrer"
               class="info-item info-item--address"
             >
@@ -82,9 +74,13 @@
             </a>
 
             <!-- Sosial Media -->
-            <div v-if="hasSocials" class="socials-wrap">
+            <div class="socials-wrap">
               <p class="socials-label">Ikuti Kami</p>
               <div class="socials-row">
+
+                <a :href="waLink()" target="_blank" rel="noopener noreferrer" class="social-btn social-btn--wa" aria-label="WhatsApp">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20.52 3.48A11.86 11.86 0 0012.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 005.77 1.47h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.41zM12.05 21.8h-.01a9.9 9.9 0 01-5.04-1.38l-.36-.21-3.72.97.99-3.62-.24-.37a9.88 9.88 0 01-1.52-5.25c0-5.46 4.45-9.9 9.92-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 012.9 7c0 5.46-4.45 9.9-9.92 9.9zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z" fill="currentColor"/></svg>
+                </a>
 
                 <a v-if="store.setting.socials?.instagram" :href="store.setting.socials.instagram" target="_blank" rel="noopener noreferrer" class="social-btn" aria-label="Instagram">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="2" width="20" height="20" rx="5" ry="5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
@@ -121,27 +117,27 @@
 
           <!-- SUCCESS STATE -->
           <Transition name="fade-up">
-            <div v-if="store.submitSuccess" class="success-card">
+            <div v-if="waSent" class="success-card">
               <div class="success-icon">
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
                   <circle cx="12" cy="12" r="10" stroke="#34d399" stroke-width="1.8"/>
                   <path d="M8 12l3 3 5-5" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </div>
-              <h3 class="success-title">Pesan Terkirim!</h3>
-              <p class="success-body">Terima kasih, kami akan segera menghubungi Anda.</p>
-              <button class="btn-send mt-3" @click="resetAndForm">Kirim Pesan Lagi</button>
+              <h3 class="success-title">WhatsApp Dibuka</h3>
+              <p class="success-body">
+                Pesan Anda sudah disiapkan di WhatsApp. Tekan kirim di sana agar sampai ke tim kami.
+              </p>
+              <a :href="lastWaUrl" target="_blank" rel="noopener noreferrer" class="btn-send mt-3 btn-link">
+                Buka WhatsApp Lagi
+              </a>
+              <button type="button" class="btn-ghost" @click="resetAndForm">Kirim Pesan Lagi</button>
             </div>
           </Transition>
 
           <!-- FORM -->
           <Transition name="fade-up">
-            <form v-if="!store.submitSuccess" class="contact-form" @submit.prevent="handleSubmit" novalidate>
-
-              <!-- Error global -->
-              <div v-if="store.submitError" class="form-error-banner">
-                {{ store.submitError }}
-              </div>
+            <form v-if="!waSent" class="contact-form" @submit.prevent="handleSubmit" novalidate>
 
               <p class="form-section-label">HUBUNGI CEPAT</p>
 
@@ -177,23 +173,6 @@
                 <span v-if="errors.message" class="field-error">{{ errors.message }}</span>
               </div>
 
-              <!-- File Upload -->
-              <div class="file-upload-wrap" @click="triggerFile" @dragover.prevent @drop.prevent="onDrop">
-                <input ref="fileInput" type="file" class="d-none" @change="onFileChange"
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.zip" />
-                <div class="file-upload-inner">
-                  <span class="file-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                      <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
-                  <span class="file-label">
-                    {{ form.file ? form.file.name : 'Kirim File (PDF, Word, Excel, Gambar, ZIP — maks 5MB)' }}
-                  </span>
-                  <button v-if="form.file" type="button" class="file-remove" @click.stop="form.file = null">✕</button>
-                </div>
-              </div>
-
               <p class="form-section-label mt-4">BAGAIMANA ANDA TAHU KAMI?</p>
 
               <div class="source-options">
@@ -208,9 +187,9 @@
                 </label>
               </div>
 
-              <button type="submit" class="btn-send" :disabled="store.submitting">
-                <span v-if="store.submitting" class="spinner"></span>
-                <span v-else>Kirim</span>
+              <button type="submit" class="btn-send">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M20.52 3.48A11.86 11.86 0 0012.04 0C5.46 0 .1 5.36.1 11.94c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 005.77 1.47h.01c6.58 0 11.94-5.36 11.94-11.94 0-3.19-1.24-6.19-3.47-8.41zM12.05 21.8h-.01a9.9 9.9 0 01-5.04-1.38l-.36-.21-3.72.97.99-3.62-.24-.37a9.88 9.88 0 01-1.52-5.25c0-5.46 4.45-9.9 9.92-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 012.9 7c0 5.46-4.45 9.9-9.92 9.9zm5.44-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z" fill="currentColor"/></svg>
+                <span>Kirim via WhatsApp</span>
               </button>
 
             </form>
@@ -245,12 +224,9 @@ const form = ref({
   phone:   '',
   message: '',
   source:  '',
-  file:    null as File | null,
 })
 
 const errors = ref<Record<string, string>>({})
-
-const fileInput = ref<HTMLInputElement | null>(null)
 
 const sourceOptions = [
   'Google / Search Engine',
@@ -260,11 +236,27 @@ const sourceOptions = [
   'Lainnya',
 ]
 
-// ── Computed ─────────────────────────────────────────────
-const hasSocials = computed(() => {
-  if (!store.setting?.socials) return false
-  return Object.keys(store.setting.socials).length > 0
+// ── Kontak langsung ──────────────────────────────────────
+// Nomor ditulis di sini (bukan dari API) karena endpoint setting kontak
+// belum tersedia dan masih memakai data contoh.
+const WA_NUMBER  = '628977266144'        // +62 897-7266-144
+const WA_DISPLAY = '+62 897-7266-144'
+
+function waLink(text = '') {
+  const base = `https://wa.me/${WA_NUMBER}`
+  return text ? `${base}?text=${encodeURIComponent(text)}` : base
+}
+
+// Alamat -> Google Maps. Pakai maps_url dari setting kalau berupa link asli.
+const mapsLink = computed(() => {
+  const url = store.setting?.maps_url
+  if (typeof url === 'string' && /^https?:\/\//.test(url)) return url
+  const q = encodeURIComponent(store.setting?.address || '')
+  return `https://www.google.com/maps/search/?api=1&query=${q}`
 })
+
+const waSent    = ref(false)
+const lastWaUrl = ref('')
 
 // ── Validation ───────────────────────────────────────────
 function validate(): boolean {
@@ -280,36 +272,36 @@ function validate(): boolean {
   return Object.keys(errors.value).length === 0
 }
 
-// ── Submit ────────────────────────────────────────────────
-async function handleSubmit() {
+// ── Submit: buka WhatsApp dengan pesan yang sudah terisi ─────
+function buildWaMessage(): string {
+  const f = form.value
+  const lines = [
+    'Halo Mcflyon, saya ingin berkonsultasi.',
+    '',
+    `Nama: ${f.name.trim()}`,
+  ]
+  if (f.company.trim()) lines.push(`Perusahaan / Instansi: ${f.company.trim()}`)
+  lines.push(`Email: ${f.email.trim()}`)
+  if (f.phone.trim())   lines.push(`No. Telepon: ${f.phone.trim()}`)
+  if (f.source)         lines.push(`Tahu Mcflyon dari: ${f.source}`)
+  lines.push('', 'Pesan:', f.message.trim())
+  return lines.join('\n')
+}
+
+function handleSubmit() {
   if (!validate()) return
-  await store.sendMessage({
-    name:    form.value.name,
-    email:   form.value.email,
-    company: form.value.company || undefined,
-    phone:   form.value.phone   || undefined,
-    message: form.value.message,
-    source:  form.value.source  || undefined,
-    file:    form.value.file,
-  })
+
+  const url = waLink(buildWaMessage())
+  lastWaUrl.value = url
+  window.open(url, '_blank', 'noopener')
+  waSent.value = true
 }
 
 function resetAndForm() {
-  store.resetForm()
-  form.value = { name: '', email: '', company: '', phone: '', message: '', source: '', file: null }
+  waSent.value = false
+  lastWaUrl.value = ''
+  form.value = { name: '', email: '', company: '', phone: '', message: '', source: '' }
   errors.value = {}
-}
-
-// ── File Upload ──────────────────────────────────────────
-function triggerFile() {
-  fileInput.value?.click()
-}
-function onFileChange(e: Event) {
-  const input = e.target as HTMLInputElement
-  if (input.files?.[0]) form.value.file = input.files[0]
-}
-function onDrop(e: DragEvent) {
-  if (e.dataTransfer?.files?.[0]) form.value.file = e.dataTransfer.files[0]
 }
 </script>
 
@@ -494,7 +486,7 @@ function onDrop(e: DragEvent) {
   transition: border-color 0.2s ease, background 0.2s ease;
   resize: none;
 }
-.form-input::placeholder { color: #475569; }
+.form-input::placeholder { color: #64748b; }
 .form-input:focus {
   border-color: rgba(59,130,246,0.5);
   background: rgba(59,130,246,0.05);
@@ -624,6 +616,23 @@ function onDrop(e: DragEvent) {
 .success-title { font-size: 1.4rem; font-weight: 700; color: #e2e8f0; margin-bottom: 8px; }
 .success-body  { color: #94a3b8; font-size: 0.9rem; }
 
+.btn-send svg { flex-shrink: 0; }
+.btn-link { text-decoration: none; }
+.btn-ghost {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  color: #94a3b8;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.btn-ghost:hover { color: #e2e8f0; border-color: rgba(255,255,255,0.25); }
+.social-btn--wa { color: #25d366; border-color: rgba(37,211,102,0.3); background: rgba(37,211,102,0.08); }
+.social-btn--wa:hover { background: rgba(37,211,102,0.18); border-color: rgba(37,211,102,0.5); color: #4ade80; }
+
 /* Skeleton */
 .skeleton {
   background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
@@ -641,4 +650,42 @@ function onDrop(e: DragEvent) {
 .fade-up-leave-active { transition: all 0.25s ease; }
 .fade-up-enter-from  { opacity: 0; transform: translateY(20px); }
 .fade-up-leave-to    { opacity: 0; transform: translateY(-10px); }
+
+/* ══ MOBILE ════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .contact-section { padding: 100px 0 56px; }
+  .contact-hero { margin-bottom: 36px; }
+  .contact-grid { gap: 24px; }
+  .contact-info { position: static; }
+}
+
+@media (max-width: 576px) {
+  .contact-section { padding: 88px 0 40px; }
+  .contact-hero { margin-bottom: 28px; }
+  .section-tag { font-size: 0.62rem; letter-spacing: 2px; margin-bottom: 14px; }
+  .hero-title { font-size: 1.55rem; margin-bottom: 10px; }
+  .hero-sub { font-size: 0.88rem; line-height: 1.55; padding: 0 8px; }
+
+  .contact-info { padding: 22px 18px; border-radius: 16px; }
+  .info-heading { font-size: 1rem; margin-bottom: 8px; padding-bottom: 12px; }
+  .info-item { padding: 12px 0; gap: 12px; }
+  .info-icon { width: 36px; height: 36px; }
+  .info-text { font-size: 0.85rem; padding-top: 7px; word-break: break-word; }
+  .socials-wrap { margin-top: 20px; }
+  .social-btn { width: 44px; height: 44px; }
+
+  .contact-form { padding: 22px 16px; border-radius: 16px; }
+  .form-row { gap: 12px; margin-bottom: 12px; }
+  .form-input {
+    padding: 13px 14px;
+    font-size: 16px;           /* 16px: mencegah iOS zoom otomatis saat fokus */
+    background: rgba(255,255,255,0.07);
+    border-color: rgba(255,255,255,0.14);
+  }
+  .form-textarea { min-height: 110px; }
+  .source-options { gap: 8px; margin-bottom: 20px; }
+  .source-opt { padding: 7px 12px; font-size: 0.78rem; }
+  .btn-send { padding: 14px; font-size: 0.95rem; }
+  .success-card { padding: 40px 20px; }
+}
 </style>

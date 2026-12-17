@@ -381,38 +381,91 @@ function handleImageError(event: Event) {
 /* Responsive */
 @media (max-width: 768px) {
     .services-section {
-        padding: 72px 16px 80px;
+        padding: 64px 16px 72px;
     }
 
     .section-title {
         font-size: 1.9rem;
     }
 
+    .services-header {
+        margin-bottom: 40px;
+    }
+
+    /* 2 kolom ringkas */
     .services-grid {
-        gap: 14px;
+        gap: 12px;
     }
 
     .service-card {
-        padding: 24px 22px 28px;
+        flex: 0 0 calc(50% - 6px);
         max-width: none;
+        min-width: 0;
+        padding: 16px 14px 18px;
+        gap: 12px;
+        border-radius: 14px;
+    }
+
+    .service-card:hover {
+        transform: none;
+    }
+
+    .icon-wrapper {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+    }
+
+    .service-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .card-body {
+        gap: 6px;
+    }
+
+    .service-title {
+        font-size: 0.95rem;
+        line-height: 1.3;
+    }
+
+    .card-desc {
+        font-size: 0.78rem;
+        line-height: 1.55;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .service-number {
+        right: 12px;
+        bottom: 10px;
+        font-size: 0.62rem;
+    }
+
+    .skeleton-icon {
+        width: 42px;
+        height: 42px;
     }
 }
 
 @media (max-width: 480px) {
     .services-section {
-        padding: 56px 14px 64px;
+        padding: 48px 14px 56px;
     }
 
     .section-title {
         font-size: 1.6rem;
     }
 
-    .services-header {
-        margin-bottom: 40px;
+    .section-subtitle {
+        font-size: 0.9rem;
     }
 
-    .service-card {
-        flex: 1 1 100%;
+    .services-header {
+        margin-bottom: 32px;
     }
 }
 
@@ -422,7 +475,7 @@ function handleImageError(event: Event) {
     }
 
     .service-card {
-        padding: 20px 16px 24px;
+        padding: 14px 12px 16px;
     }
 }
 </style>

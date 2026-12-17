@@ -433,9 +433,37 @@ onBeforeUnmount(() => {
   .footer-col-main { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .footer-grid { grid-template-columns: 1fr; gap: 28px; padding: 44px 0 36px; }
-  .footer-col-main { grid-column: auto; }
-  .footer-bottom { flex-direction: column; align-items: flex-start; gap: 8px; }
+  /* info perusahaan selebar layar; "Ikuti Kami" dan "Halaman" berdampingan */
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px 16px;
+    padding: 36px 0 24px;
+  }
+  .footer-col-main { grid-column: 1 / -1; }
+
+  .footer-brand { margin-bottom: 12px; }
+  .brand-name { font-size: 1.25rem; }
+  .footer-desc {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    margin-bottom: 18px;
+  }
+
+  .footer-contacts { gap: 10px; }
+  .contact-item { font-size: 0.82rem; line-height: 1.5; }
+
+  .footer-col-title { font-size: 0.72rem; margin-bottom: 12px; }
+  .social-link { font-size: 0.85rem; padding: 4px 0; }
+
+  .footer-bottom {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .footer-copy { font-size: 0.72rem; }
+  .footer-bottom-links { justify-content: center; }
+
   .back-to-top { right: 16px; }
 }
 </style>

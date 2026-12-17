@@ -58,6 +58,11 @@
              FEATURED PROJECT
         ═════════════════════════════════════════════════════════ -->
         <div
+          ref="featuredList"
+          class="featured-list"
+          @scroll.passive="onFeaturedScroll"
+        >
+        <div
           v-for="(project, index) in featuredProjects"
           :key="'featured-' + project.id"
           class="featured-project reveal"
@@ -158,6 +163,37 @@
 
           </div>
         </div>
+        </div>
+
+        <!-- TOMBOL GESER FEATURED (hanya tampil di mobile) -->
+        <div
+          v-if="featuredProjects.length > 1"
+          class="featured-nav"
+        >
+          <button
+            type="button"
+            class="featured-nav-btn"
+            aria-label="Project featured sebelumnya"
+            :disabled="featuredIndex <= 0"
+            @click="goFeatured(featuredIndex - 1)"
+          >
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+
+          <span class="featured-nav-count">
+            {{ featuredIndex + 1 }} / {{ featuredProjects.length }}
+          </span>
+
+          <button
+            type="button"
+            class="featured-nav-btn"
+            aria-label="Project featured berikutnya"
+            :disabled="featuredIndex >= featuredProjects.length - 1"
+            @click="goFeatured(featuredIndex + 1)"
+          >
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
 
         <!-- ═════════════════════════════════════════════════════════
              FILTER
@@ -213,6 +249,8 @@
                 :src="getImageUrl(project)"
                 :alt="project.title"
                 class="project-image"
+                loading="lazy"
+                decoding="async"
                 @error="handleImageError"
               />
 
@@ -407,6 +445,51 @@ const featuredProjects = computed(() =>
       return Number(a.urutan ?? 0) - Number(b.urutan ?? 0)
     })
 )
+
+/*
+|--------------------------------------------------------------------------
+| GESER FEATURED (mobile): tombol prev/next + penanda halaman
+|--------------------------------------------------------------------------
+*/
+const featuredList = ref(null)
+const featuredIndex = ref(0)
+
+function onFeaturedScroll() {
+  const list = featuredList.value
+  if (!list) return
+
+  const items = list.querySelectorAll('.featured-project')
+  const center = list.scrollLeft + list.clientWidth / 2
+
+  let nearest = 0
+  let best = Infinity
+
+  items.forEach((item, i) => {
+    const itemCenter = item.offsetLeft + item.offsetWidth / 2
+    const distance = Math.abs(itemCenter - center)
+
+    if (distance < best) {
+      best = distance
+      nearest = i
+    }
+  })
+
+  featuredIndex.value = nearest
+}
+
+function goFeatured(index) {
+  const list = featuredList.value
+  if (!list) return
+
+  const items = list.querySelectorAll('.featured-project')
+  const target = items[Math.max(0, Math.min(index, items.length - 1))]
+  if (!target) return
+
+  const left =
+    target.offsetLeft - (list.clientWidth - target.offsetWidth) / 2
+
+  list.scrollTo({ left, behavior: 'smooth' })
+}
 
 /*
 |--------------------------------------------------------------------------
@@ -978,7 +1061,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .project-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
   }
 }
 
@@ -1069,6 +1153,8 @@ onBeforeUnmount(() => {
 .project-image-wrapper {
   position: relative;
   overflow: hidden;
+  /* latar sementara selagi gambar dimuat */
+  background: linear-gradient(135deg, #1b2438 0%, #232d47 100%);
 }
 
 .project-image {
@@ -1687,7 +1773,206 @@ onBeforeUnmount(() => {
 
 @media (max-width: 640px) {
   .grid-fade-leave-active {
+    width: calc(
+      (100% - 0.75rem) / 2
+    );
+  }
+}
+
+.featured-nav {
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE (<= 576px)
+══════════════════════════════════════════════════════════════ */
+
+@media (max-width: 576px) {
+  /* filter: 3 chip muat satu baris */
+  .filter-bar {
+    gap: 8px;
+    margin: 12px 0 28px;
+  }
+
+  .filter-chip {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+    gap: 6px;
+  }
+
+  /* featured: satu project per layar, pindah lewat tombol saja */
+  .featured-list {
+    position: relative;
+    display: flex;
+    gap: 0;
+    overflow-x: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin: 0;
+    padding: 8px 0 16px;
+    border-bottom: none;
+  }
+
+  .featured-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .featured-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 0 0 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .featured-nav-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid rgba(99,102,241,0.35);
+    background: rgba(99,102,241,0.12);
+    color: #e2eaff;
+    font-size: 0.8rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+  }
+
+  .featured-nav-btn:active:not(:disabled) {
+    background: rgba(99,102,241,0.3);
+  }
+
+  .featured-nav-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .featured-nav-count {
+    min-width: 44px;
+    text-align: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 0.04em;
+  }
+
+  .featured-list .featured-project {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .featured-frame {
+    padding: 0;
+    margin-bottom: 12px;
+  }
+
+  .fp-glow {
+    inset: -8px;
+  }
+
+  .fp-bracket {
+    display: none;
+  }
+
+  .featured-image {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: 190px;
+    border-radius: 12px;
+  }
+
+  .featured-image:hover,
+  .featured-frame:hover .featured-image {
+    transform: none;
+  }
+
+  .featured-label {
+    font-size: 0.62rem;
+    padding: 4px 10px;
+  }
+
+  .featured-title {
+    font-size: 1.25rem;
+    margin: 8px 0 4px;
+  }
+
+  .featured-desc {
+    font-size: 0.8rem;
+    margin-bottom: 12px;
+  }
+
+  .featured-btn {
     width: 100%;
+    justify-content: center;
+    padding: 9px 14px;
+    font-size: 0.85rem;
+  }
+
+  /* kartu grid: 2 kolom ringkas */
+  .project-card {
+    border-radius: 12px;
+  }
+
+  .project-card:hover {
+    transform: none;
+  }
+
+  .project-image {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .placeholder-initials {
+    font-size: 1.8rem;
+  }
+
+  .card-bracket {
+    display: none;
+  }
+
+  .platform-badge.small,
+  .featured-card-badge {
+    font-size: 0.55rem;
+    padding: 3px 7px;
+    top: 6px;
+  }
+
+  .project-overlay {
+    padding: 8px 10px;
+  }
+
+  .overlay-title {
+    font-size: 0.8rem;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .project-content {
+    padding: 10px 12px 12px;
+  }
+
+  .project-desc {
+    font-size: 0.72rem;
+    line-height: 1.35;
+    margin-bottom: 8px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .project-btn {
+    font-size: 0.72rem;
   }
 }
 </style>
